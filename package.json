@@ -7,9 +7,12 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test:unit": "node --test test/questions.test.mjs test/ratelimit.test.mjs test/import.test.mjs",
+    "test:unit": "node --test test/questions.test.mjs test/ratelimit.test.mjs test/import.test.mjs test/stories.test.mjs",
     "test": "node test/game.test.mjs",
     "test:auth": "node test/auth.test.mjs",
+    "test:lecture": "node test/lecture.test.mjs",
+    "test:browser": "node test/browser.test.mjs",
+    "screenshots": "node test/browser.test.mjs --docs",
     "check": "node tools/check-quizzes.mjs",
     "lint": "eslint .",
     "typecheck": "tsc",
@@ -30,6 +33,7 @@
     "@types/node": "^26.6.5",
     "eslint": "^10.13.0",
     "globals": "^17.13.0",
+    "puppeteer-core": "^26.3.0",
     "socket.io-client": "^4.8.4",
     "typescript": "^7.0.2"
   }

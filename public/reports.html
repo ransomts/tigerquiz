@@ -25,14 +25,14 @@
     </div>
 
     <div id="gamesPane">
-      <input id="gameSearch" class="search" placeholder="Search games by name" autocomplete="off">
+      <input id="gameSearch" aria-label="Search games by name" class="search" placeholder="Search games by name" autocomplete="off">
       <div id="gameList" class="cardlist"></div>
       <p id="empty" class="muted" hidden>No finished games yet. Reports appear here once a game reaches the final standings.</p>
     </div>
 
     <div id="studentsPane" hidden>
       <div class="row gradebook-row">
-        <input id="studentSearch" class="search" placeholder="Search students" autocomplete="off">
+        <input id="studentSearch" aria-label="Search students" class="search" placeholder="Search students" autocomplete="off">
         <a id="gradebookPct" class="btnlink" href="api/students/csv?metric=percent" title="One row per student, one column per game, each cell the share of questions they got right">Download gradebook (% correct)</a>
         <a id="gradebookPts" class="btnlink" href="api/students/csv?metric=points" title="The same sheet with game scores instead">Download gradebook (points)</a>
       </div>
@@ -51,6 +51,7 @@
       </div>
       <div class="row">
         <a id="csvLink" class="btnlink" href="#">Download CSV</a>
+        <a id="partLink" class="btnlink" href="#" title="One row per student: how many of the questions they answered, right or wrong" hidden>Download participation</a>
         <button id="reviewBtn">Make a review quiz</button>
         <button id="delBtn">Delete</button>
       </div>

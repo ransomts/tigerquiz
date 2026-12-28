@@ -24,9 +24,17 @@ function renderPaused() {
 // prefill PIN from ?pin=
 const params = new URLSearchParams(location.search);
 if (params.get("pin")) $("pin").value = params.get("pin");
+let rejoin = false; // this page was refreshed mid-game: go straight back in
+const forget = () => { try { sessionStorage.removeItem("tigerquiz"); } catch {} };
 try {
   const saved = JSON.parse(sessionStorage.getItem("tigerquiz") || "null");
-  if (saved) { $("pin").value = saved.pin; $("name").value = saved.name; if (saved.identifier) $("ident").value = saved.identifier; }
+  // a link to a different game means that game, not the one before it
+  if (saved && [null, "", saved.pin].includes(params.get("pin"))) {
+    $("pin").value = saved.pin;
+    $("name").value = saved.name;
+    if (saved.identifier) $("ident").value = saved.identifier;
+    rejoin = true;
+  }
 } catch {}
 
 // ---------- joining ----------
@@ -35,9 +43,21 @@ try {
 let lookupTimer = null;
 function lookup() {
   const pin = $("pin").value.trim();
-  if (pin.length < 4) { $("gameTitle").textContent = ""; $("ident").hidden = true; return; }
+  // a half-typed PIN is a wrong guess, and the class shares one allowance of those
+  if (!/^\d{6}$/.test(pin)) { $("gameTitle").textContent = ""; $("ident").hidden = true; return; }
   socket.emit("player:lobby", { pin }, (res) => {
     if (!res.ok) { $("gameTitle").textContent = ""; $("ident").hidden = true; return; }
+    // after this has said which boxes the game uses
+    if (rejoin) { rejoin = false; setTimeout(join); }
+    // a lecture with a class list knows everyone's name already, so it only asks who you are
+    $("nameRow").hidden = !!(res.lecture && res.roster);
+    if (res.lecture) {
+      $("gameTitle").textContent = res.title;
+      $("ident").hidden = !res.identifier;
+      $("ident").placeholder = "Your name or username";
+      $("ident").setAttribute("aria-label", "Your name or username, as on the class list");
+      return;
+    }
     // say what kind of thing this code opens, so nobody is surprised after joining
     let title = res.title;
     if (res.closed) title += " · closed";
@@ -45,7 +65,7 @@ function lookup() {
     else if (res.started) title += " · already started, you can still join";
     $("gameTitle").textContent = title;
     $("ident").hidden = !res.identifier;
-    if (res.identifier) $("ident").placeholder = res.identifier;
+    if (res.identifier) { $("ident").placeholder = res.identifier; $("ident").setAttribute("aria-label", res.identifier); }
   });
 }
 $("pin").addEventListener("input", () => { clearTimeout(lookupTimer); lookupTimer = setTimeout(lookup, 250); });
@@ -58,14 +78,16 @@ function join() {
   $("joinErr").textContent = "";
   socket.emit("player:join", { pin, name, identifier }, (res) => {
     if (!res.ok) { $("joinErr").textContent = res.error; return; }
-    me = { pin, name: res.name, identifier, selfPaced: !!res.selfPaced, uploadToken: res.uploadToken || null, team: res.team || null };
+    me = { pin, name: res.name, identifier, lecture: !!res.lecture, selfPaced: !!res.selfPaced, uploadToken: res.uploadToken || null, team: res.team || null };
     try { sessionStorage.setItem("tigerquiz", JSON.stringify({ pin, name: res.name, identifier })); } catch {}
     $("me").textContent = `${res.name} · ${pin}`;
     $("waitName").textContent = res.name;
     const wt = $("waitTeam");
     wt.hidden = !res.team;
     if (res.team) { wt.textContent = `You're on ${res.team.name}`; wt.className = `teamline t${res.team.index}`; }
-    if (res.state === "question" && res.question) {
+    if (res.lecture) {
+      renderLecture(res.lecture);
+    } else if (res.state === "question" && res.question) {
       if (res.answered) show("answered");
       else renderQuestion(res.question);
     } else if (res.state === "end") {
@@ -87,7 +109,7 @@ $("joinBtn").onclick = join;
 $("name").addEventListener("keydown", (e) => e.key === "Enter" && join());
 $("ident").addEventListener("keydown", (e) => e.key === "Enter" && join());
 $("pin").addEventListener("keydown", (e) => e.key === "Enter" && $("name").focus());
-$("againBtn").onclick = () => { me = null; show("join"); };
+$("againBtn").onclick = () => { me = null; forget(); show("join"); };
 
 // ---------- answer inputs, one builder per question type ----------
 const PROMPTS = {
@@ -103,6 +125,7 @@ function renderQuestion(q) {
   const area = $("answerArea");
   area.className = "";
   area.innerHTML = "";
+  $("qBar").parentElement.hidden = !!me?.lecture; // no clock there, so no bar standing full
   pending = null;
   paused = !!q.paused;
   renderPaused();
@@ -118,7 +141,9 @@ function renderQuestion(q) {
   const notes = [];
   if (q.revote) notes.push("Discuss, then answer again");
   else if (PROMPTS[q.type]) notes.push(PROMPTS[q.type]);
-  if (q.media) notes.push(q.media.kind === "audio" ? "Listen on the host screen" : "Watch the host screen");
+  // homework has no host screen, and the phone is never given the clip
+  if (q.media && q.selfPaced) notes.push("This question goes with a clip shown in class");
+  else if (q.media) notes.push(q.media.kind === "audio" ? "Listen on the host screen" : "Watch the host screen");
   if (q.weight != null && q.weight !== 1 && WEIGHT_NOTE[q.weight]) notes.push(WEIGHT_NOTE[q.weight]);
   if (q.anonymous) notes.push("Anonymous: your name is not recorded");
   $("prompt").textContent = notes.join(" · ");
@@ -128,8 +153,10 @@ function renderQuestion(q) {
 
   const builder = BUILDERS[q.type] || BUILDERS.choice;
   builder(q, area);
+  // a placeholder is not a name, and goes away once something is typed
+  area.querySelectorAll("input, textarea").forEach((/** @type {any} */ i) => i.setAttribute("aria-label", i.placeholder || PROMPTS[q.type]));
 
-  if (q.index != null) $("qCount").textContent = `Q${q.index + 1} / ${q.total}`;
+  if (q.index != null && q.total != null) $("qCount").textContent = `Q${q.index + 1} / ${q.total}`;
   // homework has no clock to race; the bar just sits full
   startTimer(q.selfPaced ? null : q.endsAt, q.totalMs);
   show("question");
@@ -144,9 +171,11 @@ const BUILDERS = {
     const chosen = new Set();
     const grid = buildButtons(q, area, null);
     [...grid.children].forEach((/** @type {any} */ b, i) => {
+      b.setAttribute("aria-pressed", "false");
       b.onclick = () => {
         chosen.has(i) ? chosen.delete(i) : chosen.add(i);
         b.classList.toggle("picked", chosen.has(i));
+        b.setAttribute("aria-pressed", String(chosen.has(i)));
         pending = [...chosen];
         $("submitBtn").disabled = chosen.size === 0;
       };
@@ -484,7 +513,9 @@ function buildButtons(q, area, onClick) {
   for (let i = 0; i < n; i++) {
     const b = document.createElement("button");
     b.className = `choice c${i}`;
-    b.innerHTML = `<span class="sym">${SYMS[i] ?? i + 1}</span>`;
+    // the shape is only worth reading aloud when it is all the button has
+    const named = !!(q.labels && q.labels[i]);
+    b.innerHTML = `<span class="sym"${named ? ' aria-hidden="true"' : ""}>${SYMS[i] ?? i + 1}</span>`;
     // labels are shown when knowing them cannot give the answer away
     if (q.labels && q.labels[i]) {
       const t = document.createElement("span");
@@ -534,6 +565,7 @@ function answer(response) {
     // before it acknowledges the answer. By the time this runs the result
     // screen may already be up, and must not be covered by "locked in".
     if (!$("question").classList.contains("active")) return;
+    if (me?.lecture) { renderLecture({ phase: "question", answered: true }); return; }
     $("answeredTitle").textContent = "Answer locked in";
     show("answered");
   });
@@ -550,7 +582,47 @@ $("nextBtn").onclick = () => {
   });
 };
 
-socket.on("game:question", (q) => { lastQuestion = q; renderQuestion(q); });
+// ---------- lectures: questions asked from inside the slides ----------
+// One message says what this phone should be showing, whatever it showed
+// before, so a phone that slept through three slides wakes up in the right place.
+function renderLecture(v) {
+  $("status").textContent = "";
+  if (v.phase === "question" && !v.answered) {
+    renderQuestion(v.question);
+    $("qCount").textContent = "";
+    announce(v.question.revote ? "Vote again" : "New question", $("qText"));
+    return;
+  }
+  if (v.phase === "results") {
+    renderResult(v.result);
+    announce("", $("resultTitle"));
+    return;
+  }
+  const [title, note] =
+    v.phase === "question" ? ["Answer locked in", "You can change your mind only if there is a second vote."]
+    : v.phase === "votes" ? ["Voting closed", "Look at the screen."]
+    : v.phase === "end" ? ["Thanks for taking part", "You can close this page."]
+    : ["Look at the screen", "Questions appear here when they are asked."];
+  // nothing changed for somebody already reading this
+  if ($("lecture").classList.contains("active") && $("lectureTitle").textContent === title) return;
+  $("lectureTitle").textContent = title;
+  $("lectureNote").textContent = note;
+  show("lecture");
+  announce(`${title}. ${note}`, $("lectureTitle"));
+}
+
+/** Tell a screen reader the screen changed, without moving its cursor off an answer box. */
+function say(text) { $("announce").textContent = text; }
+
+/** Tell a screen reader the screen changed, and put its cursor where reading starts. */
+function announce(text, target) {
+  $("announce").textContent = text;
+  target.focus({ preventScroll: true });
+}
+
+socket.on("lecture:phone", renderLecture);
+
+socket.on("game:question", (q) => { lastQuestion = q; renderQuestion(q); say(q.text || "New question"); });
 
 socket.on("game:paused", (p) => {
   paused = p.paused;
@@ -564,7 +636,7 @@ socket.on("game:hostaway", ({ away }) => {
   $("status").textContent = away ? "Waiting for the host to reconnect…" : "";
 });
 
-socket.on("game:results", renderResult);
+socket.on("game:results", (r) => { renderResult(r); say(`${$("resultTitle").textContent} ${$("resultAnswer").textContent}`); });
 
 function renderResult(r) {
   clearInterval(timerHandle);
@@ -580,7 +652,7 @@ function renderResult(r) {
   if (r.unscored) {
     box.className = "fill result-neutral";
     $("resultTitle").textContent = r.answered ? "Thanks!" : "No answer";
-    $("resultPts").textContent = r.answered ? "Your response is on the host screen" : "";
+    $("resultPts").textContent = !r.answered ? "" : r.selfPaced ? "Your response is saved" : "Your response is on the host screen";
     if (r.yourAnswer) answerLine.textContent = `You said ${r.yourAnswer}`;
   } else {
     box.className = "fill " + (r.correct ? "result-ok" : partial ? "result-part" : "result-bad");
@@ -613,7 +685,7 @@ function renderResult(r) {
     tl.textContent = `${r.team.name}: ${r.team.score} pts` + (r.team.rank ? ` · team rank #${r.team.rank}` : "");
   }
 
-  // lecture mode and homework have no standings to report between questions
+  // games without points and homework have no standings to report between questions
   if (!scoring || r.selfPaced) {
     $("resultRank").textContent = scoring && r.selfPaced ? `${r.score} pts so far` : "";
     $("resultGap").textContent = "";
@@ -666,8 +738,8 @@ socket.on("game:restarted", () => {
   if (me) show("wait");
 });
 
-socket.on("game:closed", () => { $("status").textContent = "Host ended the game"; show("join"); });
-socket.on("game:kicked", () => { $("status").textContent = "You were removed by the host"; me = null; show("join"); });
+socket.on("game:closed", () => { $("status").textContent = "Host ended the game"; me = null; forget(); show("join"); });
+socket.on("game:kicked", () => { $("status").textContent = "You were removed by the host"; me = null; forget(); show("join"); });
 socket.on("disconnect", () => { $("status").textContent = "Reconnecting…"; });
 socket.on("connect", () => {
   $("status").textContent = "";

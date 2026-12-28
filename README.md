@@ -33,7 +33,9 @@ compile and no database to install.
 [docs/teaching-with-tigerquiz.md](docs/teaching-with-tigerquiz.md) walks through
 one lesson from start to finish, with screenshots.
 [docs/user-stories.md](docs/user-stories.md) says what the app is for, as
-stories with acceptance criteria, and which of them are still open.
+stories with acceptance criteria, how each is checked, and which are still open.
+[docs/journeys.md](docs/journeys.md) follows each kind of person from start to
+finish, and [docs/design.md](docs/design.md) is the design spec.
 
 - Host screen: `http://<your-ip>:3000/host.html`
 - Players: `http://<your-ip>:3000/` and enter the PIN (or `/?pin=123456`)
@@ -54,6 +56,9 @@ npm run lint       # eslint
 npm run test:unit  # scoring, validation and the join throttle, in process
 npm test           # plays full games over websockets against a throwaway database
 npm run test:auth  # sign-in and per-instructor ownership
+npm run test:lecture  # questions asked from inside slides
+npm run test:browser  # every screen in a real browser; needs Chrome
+npm run screenshots   # retake the pictures in docs/images
 npm run check      # validate every quiz and class list before a lesson
 npm run typecheck  # type-check the JavaScript in place; no build step
 npm run coverage   # line coverage of the pure logic
@@ -62,7 +67,7 @@ npm run coverage   # line coverage of the pure logic
 The code is plain JavaScript and stays that way — `npm run typecheck` runs
 TypeScript as a checker over the `.js` files without compiling anything. See
 [docs/typing.md](docs/typing.md) for how to annotate and what is still switched
-off. All four commands run in CI on every push, which is what makes the weekly
+off. All of them but `coverage` and `screenshots` run in CI on every push, which is what makes the weekly
 Dependabot upgrade PRs safe to merge on a glance.
 
 ### How the code is laid out
@@ -76,6 +81,7 @@ Dependabot upgrade PRs safe to merge on a glance.
 | `lib/content.js` | Reading and writing quizzes and class lists on disk |
 | `lib/routes.js` | The HTTP API the teacher's browser calls |
 | `lib/room.js` | One live game: players, clock, scoring, rewind |
+| `lib/lecture.js` | A lecture driven by somebody's slides: no clock, no points |
 | `lib/registry.js` | Every open game, and the host keys that create them |
 | `lib/sockets.js` | The websocket messages, for hosts and players |
 | `lib/questions.js` | Question types: validation, presentation, grading |
@@ -147,7 +153,7 @@ needs, so the proxy can ask for a password on the second group:
 
 | Public | Teacher only |
 | --- | --- |
-| `/`, `style.css`, `sound.js` | `host.html`, `edit.html`, `reports.html` |
+| `/`, `style.css`, the scripts, `stage.html` | `host.html`, `edit.html`, `reports.html`, `lecture.html` |
 | `socket.io/`, `/quiz-images/`, `/quiz-media/` | everything under `/api/` |
 | `/api/nickname`, `/uploads/` | |
 
@@ -352,7 +358,8 @@ Use the editor, or put a roster in `quizzes/rosters/` by hand:
 }
 ```
 
-A plain array of names works too. Pick a class list when creating a game and players
+A plain array of names works too. A student may also have a `login`, a username they can join a lecture with.
+Pick a class list when creating a game and players
 must identify themselves as somebody on it, by name or by id. Matching ignores case,
 spacing and punctuation. The report then names anyone who never played.
 
@@ -373,10 +380,10 @@ Players see their streak, their rank movement, and the gap to the player just ah
 The host screen has the controls. Space or Enter advances, the left and right
 arrow keys move between questions, and `P` pauses.
 
-- **Lecture mode** is a checkbox on the setup screen. Answers are still graded,
+- **No points** is a checkbox on the setup screen. Answers are still graded,
   shown on the projector and saved to the report, but nobody earns points,
   there is no leaderboard between questions and no podium at the end. It is
-  the setting for polling a lecture rather than running a game.
+  the setting for polling a class rather than running a competition.
 - **Quick question** opens a game with no quiz file. Once students have joined,
   "Ask a question" composes one on the spot: multiple choice with lettered
   buttons, true or false, a typed answer or number, a word cloud, or a written
@@ -405,6 +412,35 @@ minutes rather than destroyed, and players are told the host is away. Reopening
 the host page rejoins the same game automatically and puts the screen back where
 it was. Set `HOST_GRACE_MS` to change how long a game waits.
 
+## Lectures: questions inside your own slides
+
+A lecture is run by a slide deck rather than by the host screen. The deck
+stays on the instructor's laptop; it opens `lecture.html` to sign in and start,
+then shows `stage.html` in a frame and tells it which question to ask. Students
+join with a PIN once and keep the page open all class.
+
+It differs from a game on purpose:
+
+- There is no clock, and a vote stays open until the instructor closes it.
+- Closing the vote shows the votes; the answer is a separate step. Until then
+  nothing sent to a phone or the projector says which choice is right, so
+  "discuss and vote again" is an honest second vote.
+- Questions are opened by id in any order. Going back shows a question as it
+  was left and never erases an answer.
+- With a class list there is no nickname: students give their name, id or
+  username, and two people of the same name are asked for the username.
+- Answers are written down as they arrive. A lecture nobody finished is saved
+  after 30 minutes without its slides (`LECTURE_GRACE_MS`), or when the server
+  next starts.
+
+The report has a **Download participation** link: one row per student with the
+class list's id, how many questions they answered and how many were asked.
+
+The deck sends its questions when the lecture starts, as
+`{ "title", "questions": [{ "id", "type", "text", "choices", "answer", "explanation" }] }`.
+`type` is `choice`, `truefalse` or `poll`. Only a page served from
+`http://localhost` or `http://127.0.0.1` can start or drive a lecture this way.
+
 ## Homework
 
 "Set as homework" on the host screen leaves a quiz open under a six-digit
@@ -412,7 +448,7 @@ code, with an optional closing time. Students enter the code on the ordinary
 join page whenever they like and work through the questions at their own
 pace, one at a time, with the answer and explanation after each. There is no
 clock to race, though a faster answer still scores more when points are on.
-Lecture mode applies here too.
+Homework can be set without points too.
 
 A closed tab or a flat battery costs nothing: entering the code again picks
 up at the next unanswered question. Students are recognised by their class
@@ -578,7 +614,8 @@ Cron it daily:
 - A dropped host can rejoin, but a restarted server cannot be rejoined.
 - Finished games are saved to disk and survive a restart.
 - Players who refresh mid-game rejoin under the same nickname automatically.
-- Closing the host tab ends the game for everyone.
+- Closing the host tab pauses the game and holds it for three minutes. Reopening the
+  host page carries on; after that the game is gone.
 - Sound needs a click before it can play, so the host must press "Create game" (any
   click works) before the first question. This is a browser autoplay rule.
 

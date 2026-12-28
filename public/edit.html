@@ -44,7 +44,7 @@
          the work is safe. It is deliberately the loudest thing on the page. -->
     <div id="saveBar" class="savebar" role="status" aria-live="polite">
       <span id="saveState">All changes saved</span>
-      <button id="undoBtn" hidden>Undo delete</button>
+      <button id="undoBtn" hidden>Undo</button>
     </div>
 
     <div class="doc-head">
@@ -102,8 +102,8 @@
       <label>Class name<input id="rTitle" maxlength="80" placeholder="Period 3 Biology"></label>
       <label>File name<input id="rId" maxlength="60" placeholder="period-3"></label>
     </div>
-    <p class="muted">One student per line, as <code>Name</code> or <code>Name, id</code>. Students identify themselves with either.</p>
-    <textarea id="rStudents" rows="14" placeholder="Ada Lovelace, 1001&#10;Alan Turing, 1002"></textarea>
+    <p class="muted">One student per line, as <code>Name</code>, <code>Name, id</code> or <code>Name, id, username</code>. Students identify themselves with any of them in a lecture, and with the name or id in a game.</p>
+    <textarea id="rStudents" aria-label="Students, one per line" rows="14" placeholder="Ada Lovelace, 1001&#10;Alan Turing, 1002"></textarea>
   </section>
 </main>
 
@@ -117,9 +117,9 @@
       <button id="fmtCsv" class="tab">CSV</button>
     </div>
     <pre id="fmtHelp" class="hint"></pre>
-    <textarea id="importText" rows="12" placeholder="Paste here"></textarea>
+    <textarea id="importText" aria-label="Questions to import" rows="12" placeholder="Paste here"></textarea>
     <p class="muted small">Or drop in a spreadsheet: Kahoot's template, a Wayground export, or a .csv or .xlsx with our own columns.
-      <input type="file" id="importFile" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></p>
+      <input type="file" id="importFile" aria-label="Spreadsheet to import" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></p>
     <div id="importPreview" class="muted"></div>
     <div class="row">
       <button id="doImport" class="primary">Add questions</button>

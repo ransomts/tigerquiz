@@ -10,7 +10,8 @@ const kindLabel = (g) => {
   const bits = [];
   if (g.kind === "assignment") bits.push("homework");
   else if (g.kind === "quick") bits.push("quick questions");
-  if (g.scoring === 0) bits.push("lecture mode");
+  else if (g.kind === "lecture") bits.push("slides");
+  if (g.scoring === 0) bits.push("no points");
   return bits.join(", ");
 };
 
@@ -77,6 +78,8 @@ function drawStudents() {
   [...$("studentTable").querySelectorAll("tbody tr")].forEach((tr, i) => {
     tr.classList.add("clickable");
     tr.onclick = () => showStudent(rows[i]);
+    // the name is a button, so the row opens without a mouse; its click reaches the row
+    tr.cells[0].replaceChildren(el("button", "linkbtn", rows[i].who));
   });
   $("studentDetail").innerHTML = "";
 }
@@ -116,6 +119,8 @@ async function showDetail(id) {
   const kind = kindLabel(r.game);
   $("dWhen").textContent = `${fmtDate(r.game.started_at)} · ${r.game.kind === "assignment" ? "code" : "PIN"} ${r.game.pin}${kind ? ` · ${kind}` : ""}`;
   $("csvLink").href = `api/reports/${encodeURIComponent(id)}/csv`;
+  $("partLink").hidden = r.game.kind !== "lecture";
+  $("partLink").href = `api/reports/${encodeURIComponent(id)}/participation`;
   const msg = $("dMsg");
   msg.hidden = true;
   $("reviewBtn").onclick = async () => {

@@ -11,11 +11,11 @@
 <main>
   <section id="join" class="screen center active">
     <h1>tigerquiz</h1>
-    <input id="pin" inputmode="numeric" pattern="[0-9]*" placeholder="Game PIN" maxlength="6" autocomplete="off">
+    <input id="pin" aria-label="Game PIN" inputmode="numeric" pattern="[0-9]*" placeholder="Game PIN" maxlength="6" autocomplete="off">
     <div id="gameTitle" class="muted"></div>
-    <div class="namerow">
-      <input id="name" placeholder="Nickname" maxlength="20" autocomplete="off">
-      <button id="diceBtn" class="dice" title="Suggest a nickname">🎲</button>
+    <div id="nameRow" class="namerow">
+      <input id="name" aria-label="Nickname" placeholder="Nickname" maxlength="20" autocomplete="off">
+      <button id="diceBtn" aria-label="Suggest a nickname" class="dice" title="Suggest a nickname">🎲</button>
     </div>
     <input id="ident" placeholder="" maxlength="40" autocomplete="off" hidden>
     <button id="joinBtn" class="primary">Join</button>
@@ -31,7 +31,7 @@
   <section id="question" class="screen">
     <div class="hud"><span id="qCount"></span><span id="qTimer"></span></div>
     <div class="timerbar"><div id="qBar"></div></div>
-    <h2 id="qText" class="qtext" hidden></h2>
+    <h2 id="qText" class="qtext" tabindex="-1" hidden></h2>
     <img id="qImage" class="qimg" alt="" hidden>
     <div id="prompt" class="prompt muted"></div>
     <div id="answerArea"></div>
@@ -45,7 +45,7 @@
 
   <section id="result" class="screen">
     <div id="resultBox" class="fill">
-      <div id="resultTitle" class="big"></div>
+      <div id="resultTitle" class="big" tabindex="-1"></div>
       <div id="resultStreak" class="streak" hidden></div>
       <div id="resultPts" style="font-size:1.5rem"></div>
       <div id="resultAnswer" class="answerline"></div>
@@ -57,6 +57,11 @@
     </div>
   </section>
 
+  <section id="lecture" class="screen center">
+    <h2 id="lectureTitle" tabindex="-1">Look at the screen</h2>
+    <p id="lectureNote" class="muted"></p>
+  </section>
+
   <section id="end" class="screen center">
     <h1 id="endHeading">Game over</h1>
     <div id="endRank" class="big"></div>
@@ -65,6 +70,7 @@
     <button id="againBtn">Join another game</button>
   </section>
 </main>
+<div id="announce" class="sr-only" role="status" aria-live="polite"></div>
 <footer><span id="me"></span><span id="status" class="muted"></span></footer>
 
 <script src="socket.io/socket.io.js"></script>

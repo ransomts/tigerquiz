@@ -25,6 +25,12 @@ export default [
   },
 
   {
+    // Runs in Node, but hands functions to a page to run there.
+    files: ["test/browser.test.mjs"],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+
+  {
     files: ["public/**/*.js"],
     languageOptions: {
       ecmaVersion: 2023,

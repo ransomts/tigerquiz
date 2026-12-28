@@ -90,7 +90,7 @@
         Require all granted
     </Location>
 
-    <LocationMatch "^/(host|edit|reports)\.html$">
+    <LocationMatch "^/(host|edit|reports|lecture)\.html$">
         AuthType shibboleth
         ShibRequestSetting requireSession true
         ShibUseHeaders Off
