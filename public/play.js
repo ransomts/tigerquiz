@@ -35,7 +35,8 @@ try {
 let lookupTimer = null;
 function lookup() {
   const pin = $("pin").value.trim();
-  if (pin.length < 4) { $("gameTitle").textContent = ""; $("ident").hidden = true; return; }
+  // a half-typed PIN is a wrong guess, and the class shares one allowance of those
+  if (!/^\d{6}$/.test(pin)) { $("gameTitle").textContent = ""; $("ident").hidden = true; return; }
   socket.emit("player:lobby", { pin }, (res) => {
     if (!res.ok) { $("gameTitle").textContent = ""; $("ident").hidden = true; return; }
     // a lecture with a class list knows everyone's name already, so it only asks who you are
@@ -114,6 +115,7 @@ function renderQuestion(q) {
   const area = $("answerArea");
   area.className = "";
   area.innerHTML = "";
+  $("qBar").parentElement.hidden = !!me?.lecture; // no clock there, so no bar standing full
   pending = null;
   paused = !!q.paused;
   renderPaused();
@@ -129,7 +131,9 @@ function renderQuestion(q) {
   const notes = [];
   if (q.revote) notes.push("Discuss, then answer again");
   else if (PROMPTS[q.type]) notes.push(PROMPTS[q.type]);
-  if (q.media) notes.push(q.media.kind === "audio" ? "Listen on the host screen" : "Watch the host screen");
+  // homework has no host screen, and the phone is never given the clip
+  if (q.media && q.selfPaced) notes.push("This question goes with a clip shown in class");
+  else if (q.media) notes.push(q.media.kind === "audio" ? "Listen on the host screen" : "Watch the host screen");
   if (q.weight != null && q.weight !== 1 && WEIGHT_NOTE[q.weight]) notes.push(WEIGHT_NOTE[q.weight]);
   if (q.anonymous) notes.push("Anonymous: your name is not recorded");
   $("prompt").textContent = notes.join(" · ");
@@ -139,6 +143,8 @@ function renderQuestion(q) {
 
   const builder = BUILDERS[q.type] || BUILDERS.choice;
   builder(q, area);
+  // a placeholder is not a name, and goes away once something is typed
+  area.querySelectorAll("input, textarea").forEach((/** @type {any} */ i) => i.setAttribute("aria-label", i.placeholder || PROMPTS[q.type]));
 
   if (q.index != null && q.total != null) $("qCount").textContent = `Q${q.index + 1} / ${q.total}`;
   // homework has no clock to race; the bar just sits full
@@ -155,9 +161,11 @@ const BUILDERS = {
     const chosen = new Set();
     const grid = buildButtons(q, area, null);
     [...grid.children].forEach((/** @type {any} */ b, i) => {
+      b.setAttribute("aria-pressed", "false");
       b.onclick = () => {
         chosen.has(i) ? chosen.delete(i) : chosen.add(i);
         b.classList.toggle("picked", chosen.has(i));
+        b.setAttribute("aria-pressed", String(chosen.has(i)));
         pending = [...chosen];
         $("submitBtn").disabled = chosen.size === 0;
       };
@@ -572,7 +580,6 @@ function renderLecture(v) {
   if (v.phase === "question" && !v.answered) {
     renderQuestion(v.question);
     $("qCount").textContent = "";
-    $("qBar").parentElement.hidden = true; // no clock, so no bar standing full
     announce(v.question.revote ? "Vote again" : "New question", $("qText"));
     return;
   }
@@ -594,6 +601,9 @@ function renderLecture(v) {
   announce(`${title}. ${note}`, $("lectureTitle"));
 }
 
+/** Tell a screen reader the screen changed, without moving its cursor off an answer box. */
+function say(text) { $("announce").textContent = text; }
+
 /** Tell a screen reader the screen changed, and put its cursor where reading starts. */
 function announce(text, target) {
   $("announce").textContent = text;
@@ -602,7 +612,7 @@ function announce(text, target) {
 
 socket.on("lecture:phone", renderLecture);
 
-socket.on("game:question", (q) => { lastQuestion = q; renderQuestion(q); });
+socket.on("game:question", (q) => { lastQuestion = q; renderQuestion(q); say(q.text || "New question"); });
 
 socket.on("game:paused", (p) => {
   paused = p.paused;
@@ -616,7 +626,7 @@ socket.on("game:hostaway", ({ away }) => {
   $("status").textContent = away ? "Waiting for the host to reconnect…" : "";
 });
 
-socket.on("game:results", renderResult);
+socket.on("game:results", (r) => { renderResult(r); say(`${$("resultTitle").textContent} ${$("resultAnswer").textContent}`); });
 
 function renderResult(r) {
   clearInterval(timerHandle);
@@ -632,7 +642,7 @@ function renderResult(r) {
   if (r.unscored) {
     box.className = "fill result-neutral";
     $("resultTitle").textContent = r.answered ? "Thanks!" : "No answer";
-    $("resultPts").textContent = r.answered ? "Your response is on the host screen" : "";
+    $("resultPts").textContent = !r.answered ? "" : r.selfPaced ? "Your response is saved" : "Your response is on the host screen";
     if (r.yourAnswer) answerLine.textContent = `You said ${r.yourAnswer}`;
   } else {
     box.className = "fill " + (r.correct ? "result-ok" : partial ? "result-part" : "result-bad");
@@ -665,7 +675,7 @@ function renderResult(r) {
     tl.textContent = `${r.team.name}: ${r.team.score} pts` + (r.team.rank ? ` · team rank #${r.team.rank}` : "");
   }
 
-  // lecture mode and homework have no standings to report between questions
+  // games without points and homework have no standings to report between questions
   if (!scoring || r.selfPaced) {
     $("resultRank").textContent = scoring && r.selfPaced ? `${r.score} pts so far` : "";
     $("resultGap").textContent = "";

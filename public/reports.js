@@ -11,7 +11,7 @@ const kindLabel = (g) => {
   if (g.kind === "assignment") bits.push("homework");
   else if (g.kind === "quick") bits.push("quick questions");
   else if (g.kind === "lecture") bits.push("slides");
-  if (g.scoring === 0) bits.push("lecture mode");
+  if (g.scoring === 0) bits.push("no points");
   return bits.join(", ");
 };
 
@@ -78,6 +78,8 @@ function drawStudents() {
   [...$("studentTable").querySelectorAll("tbody tr")].forEach((tr, i) => {
     tr.classList.add("clickable");
     tr.onclick = () => showStudent(rows[i]);
+    // the name is a button, so the row opens without a mouse; its click reaches the row
+    tr.cells[0].replaceChildren(el("button", "linkbtn", rows[i].who));
   });
   $("studentDetail").innerHTML = "";
 }

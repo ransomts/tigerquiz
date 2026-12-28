@@ -78,7 +78,7 @@ try {
   await testTiedScores();
   await testNicknamesAndRehearsal();
   await testKickedPlayer();
-  await testLectureMode();
+  await testNoPoints();
   await testLateJoin();
   await testQuickQuestions();
   await testHomework();
@@ -915,13 +915,13 @@ async function testKickedPlayer() {
   await wait(100);
 }
 
-// ---------- lecture mode: graded, reported, but no points and no leaderboard ----------
-async function testLectureMode() {
-  console.log("\n# lecture mode");
+// ---------- no points: graded, reported, but no points and no leaderboard ----------
+async function testNoPoints() {
+  console.log("\n# games without points");
   const host = io(URL);
   await once(host, "connect");
   const game = await emit(host, "host:create", { quizId: "sample", scoring: false });
-  check("a lecture-mode game is created", game.ok === true && game.scoring === false, game.error);
+  check("a game without points is created", game.ok === true && game.scoring === false, game.error);
 
   const players = {};
   for (const n of ["Ada", "Bea"]) {

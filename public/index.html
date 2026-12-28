@@ -11,11 +11,11 @@
 <main>
   <section id="join" class="screen center active">
     <h1>tigerquiz</h1>
-    <input id="pin" inputmode="numeric" pattern="[0-9]*" placeholder="Game PIN" maxlength="6" autocomplete="off">
+    <input id="pin" aria-label="Game PIN" inputmode="numeric" pattern="[0-9]*" placeholder="Game PIN" maxlength="6" autocomplete="off">
     <div id="gameTitle" class="muted"></div>
     <div id="nameRow" class="namerow">
-      <input id="name" placeholder="Nickname" maxlength="20" autocomplete="off">
-      <button id="diceBtn" class="dice" title="Suggest a nickname">🎲</button>
+      <input id="name" aria-label="Nickname" placeholder="Nickname" maxlength="20" autocomplete="off">
+      <button id="diceBtn" aria-label="Suggest a nickname" class="dice" title="Suggest a nickname">🎲</button>
     </div>
     <input id="ident" placeholder="" maxlength="40" autocomplete="off" hidden>
     <button id="joinBtn" class="primary">Join</button>

@@ -17,7 +17,7 @@ let phase = "setup";
 let current = null; // the question on screen
 let paused = false;
 let questions = []; // titles for the jump menus
-let scoring = true; // false is lecture mode: no points, no leaderboard
+let scoring = true; // false: no points, no leaderboard
 let teams = null;   // team names when the game is played in teams
 let adhoc = false;  // a quick-question game: no quiz file, the host composes each one
 
@@ -76,7 +76,7 @@ async function withHostKey(fn) {
 $("createBtn").onclick = () => {
   Sound.init(); // audio must be unlocked by a click
   withHostKey((key) => socket.emit("host:create", {
-    quizId: $("quizSel").value, rosterId: $("rosterSel").value || null, key, scoring: !$("lectureMode").checked,
+    quizId: $("quizSel").value, rosterId: $("rosterSel").value || null, key, scoring: !$("noPoints").checked,
     teams: Number($("teamSel").value) || 0,
   }, (res) => {
     if (!res.ok) { $("setupErr").textContent = res.error; return; }
@@ -90,7 +90,7 @@ $("createBtn").onclick = () => {
 $("quickBtn").onclick = () => {
   Sound.init();
   withHostKey((key) => socket.emit("host:create", {
-    quick: true, rosterId: $("rosterSel").value || null, key, scoring: !$("lectureMode").checked,
+    quick: true, rosterId: $("rosterSel").value || null, key, scoring: !$("noPoints").checked,
     teams: Number($("teamSel").value) || 0,
   }, (res) => {
     if (!res.ok) { $("setupErr").textContent = res.error; return; }
@@ -111,7 +111,7 @@ function adopt(res) {
   $("teamNote").hidden = !teams;
   saveSession();
   phase = "lobby";
-  $("lobbyTitle").textContent = res.title + (scoring ? "" : " · lecture mode");
+  $("lobbyTitle").textContent = res.title + (scoring ? "" : " · no points");
   // a quick-question game has nothing to start: the first question starts it
   $("startBtn").hidden = adhoc;
   $("askFirstBtn").hidden = !adhoc;
@@ -185,10 +185,11 @@ function renderPlayers(players) {
   // in a team game the chips wear their team's colour, grouped by team
   const ordered = teams ? [...players].sort((a, b) => (a.team ?? 0) - (b.team ?? 0)) : players;
   for (const p of ordered) {
-    const c = document.createElement("span");
+    const c = document.createElement("button");
     c.className = "chip" + (p.connected ? "" : " off") + (teams && p.team != null ? ` t${p.team}` : "");
     c.textContent = teams && p.team != null ? `${p.name} · ${teams[p.team].replace("Team ", "")}` : p.name;
     c.title = "Remove";
+    c.setAttribute("aria-label", `Remove ${c.textContent}`);
     c.onclick = () => confirm(`Remove ${p.name}?`) && socket.emit("host:kick", p.name);
     box.appendChild(c);
   }
@@ -250,6 +251,9 @@ document.addEventListener("keydown", (e) => {
   if (e.target instanceof HTMLElement && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
   if (!$("askModal").hidden) return; // the composer owns the keyboard while it is open
   if (e.key === " " || e.key === "Enter") {
+    // Somebody who tabbed to a button means that button. One left focused by a
+    // mouse click does not match, so Space still advances after clicking Pause.
+    if (e.target instanceof HTMLElement && e.target.matches("button:focus-visible, a:focus-visible")) return;
     e.preventDefault();
     if (phase === "lobby") (adhoc ? $("askFirstBtn") : $("startBtn")).click();
     else if (phase === "question") $("skipBtn").click();
@@ -484,7 +488,7 @@ socket.on("game:end", (r) => {
   $("replayBtn").hidden = !r.leaderboard.length || adhoc;
   const note = $("endNote");
   if (r.scoring === false) {
-    // lecture mode: there are no standings to reveal, only a report to read
+    // no points: there are no standings to reveal, only a report to read
     $("endHeading").textContent = "That's everything";
     note.hidden = false;
     note.textContent = `${r.leaderboard.length} took part. Every answer is in the report.`;
@@ -572,7 +576,7 @@ $("assignCreate").onclick = async () => {
   $("assignErr").textContent = "";
   const body = {
     quizId: $("quizSel").value, rosterId: $("rosterSel").value || null,
-    dueAt: $("dueAt").value || null, scoring: !$("lectureMode").checked,
+    dueAt: $("dueAt").value || null, scoring: !$("noPoints").checked,
   };
   const res = await fetch("api/assignments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
   if (res.error) { $("assignErr").textContent = res.error; return; }
@@ -611,7 +615,7 @@ async function loadAssignments() {
     card.querySelector(".assignmeta").textContent =
       `${a.finished} finished, ${a.started - a.finished} in progress` +
       (a.due_at ? ` · closes ${new Date(a.due_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : "") +
-      (a.scoring ? "" : " · lecture mode");
+      (a.scoring ? "" : " · no points");
     const row = card.querySelector(".row");
     const showBtn = document.createElement("button");
     showBtn.textContent = "Show code";

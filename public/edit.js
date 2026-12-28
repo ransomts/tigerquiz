@@ -15,7 +15,7 @@ let dirty = false;
 let checkTimer = null;
 let saveTimer = null;
 let saving = false;
-// One snapshot per destructive action, so "Undo delete" can always go back.
+// One snapshot per destructive action, so Undo can always go back.
 let undoSnapshot = null;
 // Which questions are expanded, held by object reference so moving or deleting
 // one does not shuffle the open state onto a different question.
@@ -489,6 +489,11 @@ function questionCard(q, i) {
     body.appendChild(checkbox("Worth discussing, then voting again", !!q.discuss, (v) => { q.discuss = v; }));
   }
 
+  // a row of boxes shares one visible label, so each needs a name of its own
+  body.querySelectorAll(".choicerow").forEach((row, n) => row.querySelectorAll("input").forEach((input) => {
+    input.setAttribute("aria-label", input.placeholder || `Answer ${n + 1} is correct`);
+  }));
+
   const tools = el("div", "qcard-actions");
   const changeBtn = el("button", null, "Change type");
   changeBtn.onclick = () => changeType(q, i);
@@ -527,6 +532,7 @@ function questionCard(q, i) {
 function moveQuestion(i, by) {
   const j = i + by;
   if (j < 0 || j >= quiz.questions.length) return;
+  snapshot();
   [quiz.questions[i], quiz.questions[j]] = [quiz.questions[j], quiz.questions[i]];
   touch();
   renderQuestions();

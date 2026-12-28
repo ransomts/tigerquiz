@@ -6,15 +6,15 @@
 <title>tigerquiz · host</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="projector">
 <div id="pausedBanner" class="banner" hidden>Paused</div>
 <main>
   <section id="setup" class="screen center active">
     <h1>🐅 tigerquiz</h1>
     <p class="muted">Pick a quiz from the <code>quizzes/</code> folder.</p>
-    <select id="quizSel"></select>
-    <select id="rosterSel"></select>
-    <select id="teamSel" title="Split the room into teams, scored on the average of their members">
+    <select id="quizSel" aria-label="Quiz"></select>
+    <select id="rosterSel" aria-label="Class list"></select>
+    <select id="teamSel" aria-label="Teams" title="Split the room into teams, scored on the average of their members">
       <option value="0">No teams</option>
       <option value="2">2 teams</option>
       <option value="3">3 teams</option>
@@ -23,7 +23,7 @@
       <option value="6">6 teams</option>
     </select>
     <label class="check setup-check" title="Answers are still graded and reported, but nobody earns points and there is no leaderboard or podium">
-      <input type="checkbox" id="lectureMode"> Lecture mode: no points, no leaderboard
+      <input type="checkbox" id="noPoints"> No points, no leaderboard
     </label>
     <button id="createBtn" class="primary">Create game</button>
     <div id="setupErr" class="error"></div>
@@ -71,7 +71,7 @@
     <div id="players" class="chips"></div>
     <p id="teamNote" class="muted" hidden>Players are shared out across the teams as they join.</p>
     <p class="muted"><span id="playerCount">0</span> players · click a name to remove</p>
-    <p class="muted small">Sound starts once you click Start.</p>
+    <p class="muted">Sound starts once you click Start.</p>
     <button id="startBtn" class="primary" disabled>Start</button>
     <button id="askFirstBtn" class="primary" hidden>Ask a question</button>
   </section>
@@ -87,7 +87,7 @@
       <button id="prevBtn" title="Replay the previous question">◀ Back</button>
       <button id="pauseBtn">Pause</button>
       <button id="skipBtn">End question now</button>
-      <select id="jumpSel" title="Jump to a question"></select>
+      <select id="jumpSel" aria-label="Jump to a question" title="Jump to a question"></select>
     </div>
   </section>
 
@@ -109,7 +109,7 @@
       <button id="nextBtn" class="primary">Next</button>
       <button id="askAgainBtn" class="primary" hidden>Ask another question</button>
       <button id="finishBtn" hidden>Finish</button>
-      <select id="rJumpSel" title="Jump to a question"></select>
+      <select id="rJumpSel" aria-label="Jump to a question" title="Jump to a question"></select>
     </div>
   </section>
 
