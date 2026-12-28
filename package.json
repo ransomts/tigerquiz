@@ -1,6 +1,6 @@
 {
   "name": "tigerquiz",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Self-hosted live quiz game (Kahoot-style) for classrooms",
   "main": "server.js",
   "type": "module",
@@ -14,6 +14,7 @@
     "test:sequences": "node --disable-warning=ExperimentalWarning test/sequences.test.mjs",
     "specs": "node tools/check-specs.mjs",
     "test:browser": "node test/browser.test.mjs",
+    "test:ops": "node test/ops.test.mjs",
     "screenshots": "node test/browser.test.mjs --docs",
     "check": "node tools/check-quizzes.mjs",
     "lint": "eslint .",

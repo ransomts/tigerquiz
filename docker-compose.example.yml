@@ -7,7 +7,12 @@
 
 services:
   tigerquiz:
-    build: .
+    build:
+      context: .
+      args:
+        # optional: lets /health name the commit
+        #   TIGERQUIZ_COMMIT=$(git rev-parse HEAD) docker compose up -d --build
+        TIGERQUIZ_COMMIT: ${TIGERQUIZ_COMMIT:-}
     image: tigerquiz
     container_name: tigerquiz
     restart: unless-stopped

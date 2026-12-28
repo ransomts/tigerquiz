@@ -57,6 +57,7 @@ npm run test:unit  # scoring, validation and the join throttle, in process
 npm test           # plays full games over websockets against a throwaway database
 npm run test:auth  # sign-in and per-instructor ownership
 npm run test:lecture  # questions asked from inside slides
+npm run test:ops   # backup, restore and upgrade drill; needs the sqlite3 command
 npm run test:browser  # every screen in a real browser; needs Chrome
 npm run screenshots   # retake the pictures in docs/images
 npm run check      # validate every quiz and class list before a lesson
@@ -86,6 +87,7 @@ Dependabot upgrade PRs safe to merge on a glance.
 | `lib/sockets.js` | The websocket messages, for hosts and players |
 | `lib/questions.js` | Question types: validation, presentation, grading |
 | `lib/db.js` | The SQLite report store |
+| `lib/version.js` | Which version and commit this is |
 
 `Room` takes socket.io as a constructor argument rather than importing it, so a
 game can be driven without a server attached.
@@ -101,9 +103,12 @@ docker run -p 3000:3000 \
 ```
 
 Mount both directories. The editor writes quizzes and class lists back to
-`quizzes/`, and `data/` holds the report database; without the mounts, both are
-lost when the container is replaced. `docker-compose.example.yml` is the same
-thing for compose.
+`quizzes/`, and `data/` holds the report database and the files students hand
+in; without the mounts, both are lost when the container is replaced.
+`docker-compose.example.yml` is the same thing for compose.
+
+The image checks its own `/health` every thirty seconds, so `docker ps` says
+whether the app is healthy and not only whether it is running.
 
 ## Behind a reverse proxy
 
@@ -153,15 +158,20 @@ needs, so the proxy can ask for a password on the second group:
 
 | Public | Teacher only |
 | --- | --- |
-| `/`, `style.css`, the scripts, `stage.html` | `host.html`, `edit.html`, `reports.html`, `lecture.html` |
+| `/` (`index.html`), `style.css`, the scripts, `stage.html` | `host.html`, `edit.html`, `reports.html`, `lecture.html` |
 | `socket.io/`, `/quiz-images/`, `/quiz-media/` | everything under `/api/` |
-| `/api/nickname`, `/uploads/` | |
+| `/api/nickname`, `/uploads/`, `/health` | |
 
 `/uploads/` is where phones send files for a "hand in a file" question. It is
 public like the join page: the token in the path is what identifies the
 student, and they were given it when they joined. Files are limited to 10 MB
 (`TIGERQUIZ_UPLOAD_MAX_MB`), so a proxy needs to allow a body that size, which
 for nginx means `client_max_body_size 12m;` in the location block below.
+
+`/health` is for monitoring. It gives the version, how long the server has been
+up and whether the database answers (200 if it does, 503 if not), and nothing
+about games or students. It sits outside `/api/`, so the settings below leave it
+open with nothing extra to configure: under a sub-path it is `/quiz/health`.
 
 Protect the whole of `/api/` and carve `/api/nickname` back out, rather than
 listing the endpoints to protect. That way an endpoint added later is covered
@@ -578,13 +588,22 @@ handled the same way and logged, instead of vanishing with the games.
 
 ## Backups
 
-`data/tigerquiz.db` holds every report — student names, identifiers, and each
-player's answer to each question. Nothing else in the checkout is irreplaceable,
-and nothing backs it up on its own.
+`data/` holds every report: student names, identifiers and each player's answer
+to each question in `tigerquiz.db`, and the files they handed in under
+`uploads/`. Nothing backs it up on its own.
 
 ```sh
 deploy/backup.sh /srv/tigerquiz/data /srv/backups
 ```
+
+That makes `tigerquiz-<date>.db` and, beside it, `tigerquiz-<date>-uploads/`. If
+you copy backups to another machine, copy both. The server can stay up. The
+script needs the `sqlite3` command on the machine it runs on, which with Docker
+is the host. A file that has not changed since the last backup is hard linked
+rather than stored again, so a month of backups is not a month of copies.
+
+It does **not** cover `quizzes/`, where the editor saves quizzes, class lists
+and pictures. Those are ordinary files, so any ordinary copy will do.
 
 Do not simply copy the file. The database runs in WAL mode, so at any moment
 some committed reports live in `tigerquiz.db-wal` and not yet in
@@ -592,13 +611,67 @@ some committed reports live in `tigerquiz.db-wal` and not yet in
 copying the three files separately can catch them mid-checkpoint and produce a
 backup that will not open. The script uses SQLite's `VACUUM INTO`, which takes a
 consistent snapshot of a live database without blocking the running server, then
-verifies it opens and prunes anything older than 30 days.
+verifies it opens and prunes anything older than 30 days (a third argument
+changes that).
 
 Cron it daily:
 
 ```
 17 3 * * *  /srv/tigerquiz/deploy/backup.sh /srv/tigerquiz/data /srv/backups
 ```
+
+To put one back, stop the server and run:
+
+```sh
+deploy/restore.sh /srv/backups/tigerquiz-2026-01-31.db /srv/tigerquiz/data
+```
+
+It refuses while the server has the database open, and checks the backup before
+touching anything. What was there is moved to `data/before-restore-<time>/`, not
+deleted; that is student data too, so remove it once you have looked at the
+reports. If the restore is cut off part way, run the same command again before
+starting the server. `npm run test:ops` rehearses all of this, on every push.
+
+## Deploying a new version
+
+Updating restarts the server, which ends any game being played, so pick a moment
+between classes. `/health` is `https://your-host/quiz/health` behind a proxy.
+[CHANGELOG.md](CHANGELOG.md) says what changed.
+
+1. Back up: `deploy/backup.sh /srv/tigerquiz/data /srv/backups`. Keep the name it
+   prints.
+2. Note what is running, for the way back: `curl -s http://localhost:3000/health`
+   and `git rev-parse HEAD`.
+3. Update and restart.
+
+   ```sh
+   # systemd
+   git pull && npm ci --omit=dev && sudo systemctl restart tigerquiz
+   # Docker
+   git pull && TIGERQUIZ_COMMIT=$(git rev-parse HEAD) docker compose up -d --build
+   ```
+4. Look at `/health` again. It should say `"ok": true` and the new version. Then
+   open a report.
+5. From a browser that is not signed in, check the proxy. `host.html`,
+   `edit.html`, `reports.html` and `lecture.html` are teacher pages and must ask
+   for the password. `index.html`, `stage.html` and `/uploads/` must not: they
+   are the join page, the projector's page and where phones send files.
+
+**Going back.** A new version may add to the database when it first starts, and
+an older one is not tested against that, so put back both the code and the
+backup from step 1. Reports made since that backup are not in it; they stay in
+the `before-restore-` directory.
+
+```sh
+sudo systemctl stop tigerquiz            # or: docker compose down
+git checkout <the commit from step 2>
+npm ci --omit=dev                        # not for Docker
+deploy/restore.sh /srv/backups/<the backup from step 1>.db /srv/tigerquiz/data
+sudo systemctl start tigerquiz           # or: docker compose up -d --build
+```
+
+The first time you go back past 1.0.0, copy `deploy/restore.sh` somewhere else
+before the checkout, since older versions do not have it.
 
 ## Host screen
 
