@@ -33,7 +33,9 @@ compile and no database to install.
 [docs/teaching-with-tigerquiz.md](docs/teaching-with-tigerquiz.md) walks through
 one lesson from start to finish, with screenshots.
 [docs/user-stories.md](docs/user-stories.md) says what the app is for, as
-stories with acceptance criteria, and which of them are still open.
+stories with acceptance criteria, how each is checked, and which are still open.
+[docs/journeys.md](docs/journeys.md) follows each kind of person from start to
+finish, and [docs/design.md](docs/design.md) is the design spec.
 
 - Host screen: `http://<your-ip>:3000/host.html`
 - Players: `http://<your-ip>:3000/` and enter the PIN (or `/?pin=123456`)
@@ -55,6 +57,8 @@ npm run test:unit  # scoring, validation and the join throttle, in process
 npm test           # plays full games over websockets against a throwaway database
 npm run test:auth  # sign-in and per-instructor ownership
 npm run test:lecture  # questions asked from inside slides
+npm run test:browser  # every screen in a real browser; needs Chrome
+npm run screenshots   # retake the pictures in docs/images
 npm run check      # validate every quiz and class list before a lesson
 npm run typecheck  # type-check the JavaScript in place; no build step
 npm run coverage   # line coverage of the pure logic
@@ -63,7 +67,7 @@ npm run coverage   # line coverage of the pure logic
 The code is plain JavaScript and stays that way — `npm run typecheck` runs
 TypeScript as a checker over the `.js` files without compiling anything. See
 [docs/typing.md](docs/typing.md) for how to annotate and what is still switched
-off. All four commands run in CI on every push, which is what makes the weekly
+off. All of them but `coverage` and `screenshots` run in CI on every push, which is what makes the weekly
 Dependabot upgrade PRs safe to merge on a glance.
 
 ### How the code is laid out
@@ -376,10 +380,10 @@ Players see their streak, their rank movement, and the gap to the player just ah
 The host screen has the controls. Space or Enter advances, the left and right
 arrow keys move between questions, and `P` pauses.
 
-- **Lecture mode** is a checkbox on the setup screen. Answers are still graded,
+- **No points** is a checkbox on the setup screen. Answers are still graded,
   shown on the projector and saved to the report, but nobody earns points,
   there is no leaderboard between questions and no podium at the end. It is
-  the setting for polling a lecture rather than running a game.
+  the setting for polling a class rather than running a competition.
 - **Quick question** opens a game with no quiz file. Once students have joined,
   "Ask a question" composes one on the spot: multiple choice with lettered
   buttons, true or false, a typed answer or number, a word cloud, or a written
@@ -444,7 +448,7 @@ code, with an optional closing time. Students enter the code on the ordinary
 join page whenever they like and work through the questions at their own
 pace, one at a time, with the answer and explanation after each. There is no
 clock to race, though a faster answer still scores more when points are on.
-Lecture mode applies here too.
+Homework can be set without points too.
 
 A closed tab or a flat battery costs nothing: entering the code again picks
 up at the next unanswered question. Students are recognised by their class
@@ -610,7 +614,8 @@ Cron it daily:
 - A dropped host can rejoin, but a restarted server cannot be rejoined.
 - Finished games are saved to disk and survive a restart.
 - Players who refresh mid-game rejoin under the same nickname automatically.
-- Closing the host tab ends the game for everyone.
+- Closing the host tab pauses the game and holds it for three minutes. Reopening the
+  host page carries on; after that the game is gone.
 - Sound needs a click before it can play, so the host must press "Create game" (any
   click works) before the first question. This is a browser autoplay rule.
 

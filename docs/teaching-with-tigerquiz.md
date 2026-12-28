@@ -111,9 +111,8 @@ were right before and after.
 ![The final standings, revealed as a podium](images/07-podium.png)
 
 Places are revealed lowest first. Anyone level on points shares a place and is
-revealed together: Ada and Alan tied on 3732 above are both first, so Grace is
-third rather than second. Nobody is quietly ranked above someone they drew
-with.
+revealed together: had Ada and Alan tied above, both would be first and Grace
+still third. Nobody is quietly ranked above someone they drew with.
 
 From here you can play the same quiz again with everyone still in the room, or
 go straight to the report.
@@ -121,7 +120,7 @@ go straight to the report.
 ## 6. Afterwards: the report
 
 Every finished game is saved. Games you abandon before the final standings are
-not.
+not, but a lecture is kept as soon as anyone has answered.
 
 ![The list of saved game reports](images/08-reports-list.png)
 
@@ -150,11 +149,36 @@ with a class list resolves to their name on the list, and the nickname only when
 there is nothing better. It is the view to open when you want to know how one
 student is doing over a term rather than how one lesson went.
 
+## Other ways to use it
+
+**Without a competition.** Tick "No points, no leaderboard" on the setup screen.
+Answers are still graded, charted and saved, but nobody is ranked.
+
+**A question you did not plan.** "Quick question" on the setup screen opens a
+game with no quiz. Compose a question, ask it, look at the results, ask another
+or press Finish.
+
+**As homework.** "Set as homework" leaves the quiz open under a code, with an
+optional closing time. Students work through it when they like, with the answer
+after each question, and can stop and come back. Use a class list if it counts
+for anything. The setup screen shows how many have finished.
+
+**From inside your own slides.** A slide deck built for it can ask questions
+itself, with no switching between programs. Start the lecture from the slides
+and choose the class list; students join once and keep the page open. On a
+question slide you close the vote, talk about the votes, and only then show the
+answer. The report has a participation download with everyone on the list,
+whether or not they were right. The README section on
+[lectures](../README.md#lectures-questions-inside-your-own-slides) says what the
+deck has to do.
+
 ## When something goes wrong
 
 **A student cannot join.** Check they are using the address on the lobby screen,
 not `localhost`. With a class list, check the name or ID they typed is on it.
-Once a game has started, nobody new can join.
+Joining after the
+start is fine: they begin on zero with the next question. Somebody you removed
+cannot come back.
 
 **A student's phone dropped out.** They rejoin with the same nickname and pick
 up where they left off, with their score intact.
