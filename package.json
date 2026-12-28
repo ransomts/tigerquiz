@@ -17,6 +17,7 @@
     "test:ops": "node test/ops.test.mjs",
     "screenshots": "node test/browser.test.mjs --docs",
     "check": "node tools/check-quizzes.mjs",
+    "load-test": "node tools/load-test.mjs",
     "lint": "eslint .",
     "typecheck": "tsc",
     "coverage": "node --test --experimental-test-coverage --test-coverage-include=lib/questions.js --test-coverage-include=lib/ratelimit.js test/questions.test.mjs test/ratelimit.test.mjs"

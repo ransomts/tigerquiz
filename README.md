@@ -68,13 +68,43 @@ npm run screenshots   # retake the pictures in docs/images
 npm run check      # validate every quiz and class list before a lesson
 npm run typecheck  # type-check the JavaScript in place; no build step
 npm run coverage   # line coverage of the pure logic
+npm run load-test  # how many phones this machine can carry; not part of CI
 ```
 
 The code is plain JavaScript and stays that way — `npm run typecheck` runs
 TypeScript as a checker over the `.js` files without compiling anything. See
 [docs/typing.md](docs/typing.md) for how to annotate and what is still switched
-off. All of them but `coverage` and `screenshots` run in CI on every push, which is what makes the weekly
+off. All of them but `coverage`, `screenshots` and `load-test` run in CI on every push, which is what makes the weekly
 Dependabot upgrade PRs safe to merge on a glance.
+
+### How many phones it can carry
+
+```sh
+npm run load-test -- --players 300
+npm run load-test -- --players 300 --only 4 --mistype 6   # one scenario, 6% mistyping
+npm run load-test -- --players 300 --only 3 --silent-drop # Wi-Fi that vanishes without a goodbye
+```
+
+This starts its own server on a spare port with a throwaway database and takes
+about a minute. All the players come from one address, as a class on campus
+Wi-Fi may. It plays:
+
+1. a game: everyone joins over a few seconds, and answers within three;
+2. a lecture with a class list: vote, vote again after a discussion, reveal;
+3. a bad moment: every phone drops in the middle of a question and comes back;
+4. a few students mistyping the PIN, and how many others the limit on
+   [wrong guesses](#guessing-a-pin) then turns away.
+
+For each it prints the median, the 95th percentile and the slowest phone: time to
+join, for a question to arrive, for an answer to be acknowledged and for results
+to appear. It also prints the server's CPU, memory and event-loop lag, and how
+busy the generator itself was. It exits non-zero if a join is refused, an answer
+is lost, a message never arrives or results take over a second. Students turned
+away in scenario 4 are reported but do not fail the run.
+
+The phones and the server share one machine, so this measures the server and not
+your Wi-Fi or a proxy. Scenario 2 writes a class list named `load-test-…` to
+`quizzes/rosters/` and removes it afterwards.
 
 ### How the code is laid out
 
