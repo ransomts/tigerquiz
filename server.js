@@ -11,6 +11,7 @@
 //   lib/sockets.js   the websocket messages for hosts and players
 //   lib/questions.js question types: validation, presentation, grading
 //   lib/db.js        the SQLite report store
+//   lib/version.js   which build this is
 //
 // Live games are held in memory, so this must run as exactly one process.
 import express from "express";
@@ -23,6 +24,7 @@ import { apiRouter } from "./lib/routes.js";
 import { attachSockets } from "./lib/sockets.js";
 import { closeAllRooms } from "./lib/registry.js";
 import * as uploads from "./lib/uploads.js";
+import { VERSION, COMMIT } from "./lib/version.js";
 import { PORT, HOST, PUBLIC_DIR, IMAGE_DIR, MEDIA_DIR, DATA_DIR, BLOCKED_WORDS, UPLOAD_MAX_BYTES } from "./lib/config.js";
 
 store.open(DATA_DIR);
@@ -32,6 +34,20 @@ await nick.loadExtraWords(BLOCKED_WORDS);
 const app = express();
 const http = createServer(app);
 const io = new Server(http);
+
+// For monitors, and for checking which version came up after an upgrade. It is
+// outside /api/ because a proxy puts a password on that, and anybody on the
+// internet can read it, so it says nothing about who is playing or what broke.
+app.get("/health", (_req, res) => {
+  const database = store.answers();
+  res.status(database ? 200 : 503).set("Cache-Control", "no-store").json({
+    ok: database,
+    version: VERSION,
+    ...(COMMIT ? { commit: COMMIT } : {}),
+    uptime: Math.floor(process.uptime()),
+    database,
+  });
+});
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(PUBLIC_DIR));
@@ -55,7 +71,7 @@ app.use("/api", apiRouter());
 attachSockets(io);
 
 http.listen(PORT, HOST, () => {
-  console.log(`tigerquiz listening on http://localhost:${PORT} (bound to ${HOST})`);
+  console.log(`tigerquiz ${VERSION}${COMMIT ? ` (${COMMIT})` : ""} listening on http://localhost:${PORT} (bound to ${HOST})`);
   console.log(`  host:    http://localhost:${PORT}/host.html`);
   console.log(`  play:    http://localhost:${PORT}/`);
   console.log(`  reports: http://localhost:${PORT}/reports.html`);

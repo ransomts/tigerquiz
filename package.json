@@ -1,6 +1,6 @@
 {
   "name": "tigerquiz",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Self-hosted live quiz game (Kahoot-style) for classrooms",
   "main": "server.js",
   "type": "module",
