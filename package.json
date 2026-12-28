@@ -12,6 +12,7 @@
     "test:auth": "node test/auth.test.mjs",
     "test:lecture": "node test/lecture.test.mjs",
     "test:browser": "node test/browser.test.mjs",
+    "test:ops": "node test/ops.test.mjs",
     "screenshots": "node test/browser.test.mjs --docs",
     "check": "node tools/check-quizzes.mjs",
     "lint": "eslint .",
