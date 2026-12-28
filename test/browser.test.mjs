@@ -37,7 +37,11 @@ const freePort = () => /** @type {Promise<number>} */ (new Promise((resolve, rej
 }));
 const PORT = await freePort();
 const DECK_PORT = await freePort();
+// The pictures should show an address students could use, so Chrome is told that
+// a made-up name means this machine.
+const SITE = DOCS ? "quiz.example.edu" : "localhost";
 const URL_ = `http://localhost:${PORT}`;
+const PAGES = `http://${SITE}:${PORT}`;
 const DATA = await mkdtemp(path.join(tmpdir(), "tq-browser-"));
 const TAG = `test-browser-${process.pid}`;
 
@@ -139,7 +143,7 @@ async function open(browser, url, viewport, who) {
   const page = await (await browser.createBrowserContext()).newPage();
   watch(page, who);
   await page.setViewport(viewport);
-  await page.goto(`${URL_}/${url}`, { waitUntil: "load" });
+  await page.goto(`${PAGES}/${url}`, { waitUntil: "load" });
   return page;
 }
 const active = (p) => p.evaluate(() => /** @type {HTMLElement} */ (document.querySelector(".screen.active"))?.innerText.replace(/\s+/g, " ") ?? "");
@@ -193,6 +197,8 @@ async function game(browser) {
   await ada.click("#joinBtn");
   check("a phone joins", await says(ada, /You're in/));
   await screen(ada, ada, "phone-wait", "phone");
+  await ada.reload({ waitUntil: "load" });
+  check("a refreshed phone is still in the game", await says(ada, /You're in, Ada/));
 
   const bots = [];
   for (const [name, who, misses] of /** @type {[string, string, number[]][]} */ ([["Alan", "Alan Turing", [3, 7]], ["Grace", "Grace Hopper", [2, 3, 4, 7]], ["Charles", "Charles Babbage", [1, 3, 5, 6, 7, 15]]])) {
@@ -281,7 +287,8 @@ async function game(browser) {
 
 // ---------- homework, every question type, without a mouse ----------
 async function homework(browser) {
-  const { code } = await (await fetch(`${URL_}/api/assignments`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ quizId: "all-types", rosterId: "period3", scoring: true }) })).json();
+  const assign = async () => (await fetch(`${URL_}/api/assignments`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ quizId: "all-types", rosterId: "period3", scoring: true }) })).json();
+  const { code } = await assign();
   const p = await open(browser, `?pin=${code}`, PHONE, "homework");
   await until(() => p.$eval("#ident", (e) => !(/** @type {HTMLElement} */ (e).hidden)));
   await tabTo(p, "#name"); await p.keyboard.type("Grace H");
@@ -333,6 +340,13 @@ async function homework(browser) {
   check("homework: every type but picture-tap can be answered from the keyboard", done.length === 15, `answered: ${done.join(", ")}`);
   check("homework: reaches the end", await says(p, /All done/));
   await screen(p, p, "phone-homework-end", "phone");
+  await p.reload({ waitUntil: "load" });
+  check("homework: a refresh goes back to where it was", await says(p, /All done/));
+  const next = await assign();
+  await p.goto(`${PAGES}/?pin=${next.code}`, { waitUntil: "load" });
+  await until(() => p.$eval("#gameTitle", (e) => e.textContent !== ""));
+  check("a new join link beats the game before it", (await p.$eval("#pin", (e) => /** @type {any} */ (e).value)) === next.code && (await on(p, "join")));
+  await fetch(`${URL_}/api/assignments/${next.code}`, { method: "DELETE" });
 
   const host = await open(browser, "host.html", DESK, "homework host");
   await until(async () => /1 finished/.test(await textOf(host, "#assignments")));
@@ -465,11 +479,11 @@ const server = spawn(process.execPath, ["--disable-warning=ExperimentalWarning",
   cwd: ROOT, env: { ...process.env, PORT: String(PORT), TIGERQUIZ_DATA: DATA }, stdio: ["ignore", "ignore", "inherit"],
 });
 const PARTS = { game, homework, lecture, editor };
-const only = arg("--only");
+const only = DOCS ? "game" : arg("--only");
 let browser;
 try {
   if (!(await until(async () => (await fetch(`${URL_}/api/quizzes`)).ok, 15000))) throw new Error("the server did not start");
-  browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-first-run", "--no-sandbox", "--autoplay-policy=no-user-gesture-required"] });
+  browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-first-run", "--no-sandbox", `--host-resolver-rules=MAP ${SITE} 127.0.0.1`, "--autoplay-policy=no-user-gesture-required"] });
   await Promise.all(Object.entries(PARTS).filter(([n]) => !only || only === n).map(([n, fn]) => fn(browser).catch((e) => check(`${n} runs to the end`, false, e.stack))));
   check("no script errors anywhere", !errors.length, [...new Set(errors)].slice(0, 8).join("; "));
 } finally {

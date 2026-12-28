@@ -24,9 +24,17 @@ function renderPaused() {
 // prefill PIN from ?pin=
 const params = new URLSearchParams(location.search);
 if (params.get("pin")) $("pin").value = params.get("pin");
+let rejoin = false; // this page was refreshed mid-game: go straight back in
+const forget = () => { try { sessionStorage.removeItem("tigerquiz"); } catch {} };
 try {
   const saved = JSON.parse(sessionStorage.getItem("tigerquiz") || "null");
-  if (saved) { $("pin").value = saved.pin; $("name").value = saved.name; if (saved.identifier) $("ident").value = saved.identifier; }
+  // a link to a different game means that game, not the one before it
+  if (saved && [null, "", saved.pin].includes(params.get("pin"))) {
+    $("pin").value = saved.pin;
+    $("name").value = saved.name;
+    if (saved.identifier) $("ident").value = saved.identifier;
+    rejoin = true;
+  }
 } catch {}
 
 // ---------- joining ----------
@@ -39,6 +47,8 @@ function lookup() {
   if (!/^\d{6}$/.test(pin)) { $("gameTitle").textContent = ""; $("ident").hidden = true; return; }
   socket.emit("player:lobby", { pin }, (res) => {
     if (!res.ok) { $("gameTitle").textContent = ""; $("ident").hidden = true; return; }
+    // after this has said which boxes the game uses
+    if (rejoin) { rejoin = false; setTimeout(join); }
     // a lecture with a class list knows everyone's name already, so it only asks who you are
     $("nameRow").hidden = !!(res.lecture && res.roster);
     if (res.lecture) {
@@ -55,7 +65,7 @@ function lookup() {
     else if (res.started) title += " · already started, you can still join";
     $("gameTitle").textContent = title;
     $("ident").hidden = !res.identifier;
-    if (res.identifier) $("ident").placeholder = res.identifier;
+    if (res.identifier) { $("ident").placeholder = res.identifier; $("ident").setAttribute("aria-label", res.identifier); }
   });
 }
 $("pin").addEventListener("input", () => { clearTimeout(lookupTimer); lookupTimer = setTimeout(lookup, 250); });
@@ -99,7 +109,7 @@ $("joinBtn").onclick = join;
 $("name").addEventListener("keydown", (e) => e.key === "Enter" && join());
 $("ident").addEventListener("keydown", (e) => e.key === "Enter" && join());
 $("pin").addEventListener("keydown", (e) => e.key === "Enter" && $("name").focus());
-$("againBtn").onclick = () => { me = null; show("join"); };
+$("againBtn").onclick = () => { me = null; forget(); show("join"); };
 
 // ---------- answer inputs, one builder per question type ----------
 const PROMPTS = {
@@ -728,8 +738,8 @@ socket.on("game:restarted", () => {
   if (me) show("wait");
 });
 
-socket.on("game:closed", () => { $("status").textContent = "Host ended the game"; show("join"); });
-socket.on("game:kicked", () => { $("status").textContent = "You were removed by the host"; me = null; show("join"); });
+socket.on("game:closed", () => { $("status").textContent = "Host ended the game"; me = null; forget(); show("join"); });
+socket.on("game:kicked", () => { $("status").textContent = "You were removed by the host"; me = null; forget(); show("join"); });
 socket.on("disconnect", () => { $("status").textContent = "Reconnecting…"; });
 socket.on("connect", () => {
   $("status").textContent = "";

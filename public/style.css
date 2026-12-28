@@ -345,7 +345,7 @@ button.choice { justify-content: flex-start; }
   background: var(--ok); padding: 0.25rem 0.6rem; border-radius: var(--round-sm);
   font-weight: 700; white-space: nowrap;
 }
-.answerline { font-size: var(--text-xl); text-align: center; margin: 0.25rem 0; }
+.answerline { font-size: var(--text-xl); text-align: center; margin: 0.25rem auto; }
 .meanline { text-align: center; margin: 0; }
 
 .cloud {
