@@ -11,6 +11,8 @@
     "test": "node test/game.test.mjs",
     "test:auth": "node test/auth.test.mjs",
     "test:lecture": "node test/lecture.test.mjs",
+    "test:sequences": "node --disable-warning=ExperimentalWarning test/sequences.test.mjs",
+    "specs": "node tools/check-specs.mjs",
     "test:browser": "node test/browser.test.mjs",
     "screenshots": "node test/browser.test.mjs --docs",
     "check": "node tools/check-quizzes.mjs",

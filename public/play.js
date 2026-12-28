@@ -730,7 +730,8 @@ function renderEnd(r) {
   show("end");
 }
 
-socket.on("game:restarted", () => {
+socket.on("game:restarted", (r) => {
+  if (me) me.uploadToken = r?.uploadToken || null; // the old one was for the game before
   clearInterval(timerHandle);
   paused = false;
   renderPaused();
