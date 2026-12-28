@@ -24,8 +24,9 @@ function renderPaused() {
 // prefill PIN from ?pin=
 const params = new URLSearchParams(location.search);
 if (params.get("pin")) $("pin").value = params.get("pin");
+let seat = null; // proves to the server that this phone is the one that joined
 let rejoin = false; // this page was refreshed mid-game: go straight back in
-const forget = () => { try { sessionStorage.removeItem("tigerquiz"); } catch {} };
+const forget = () => { seat = null; try { sessionStorage.removeItem("tigerquiz"); } catch {} };
 try {
   const saved = JSON.parse(sessionStorage.getItem("tigerquiz") || "null");
   // a link to a different game means that game, not the one before it
@@ -33,6 +34,7 @@ try {
     $("pin").value = saved.pin;
     $("name").value = saved.name;
     if (saved.identifier) $("ident").value = saved.identifier;
+    seat = saved.seat || null;
     rejoin = true;
   }
 } catch {}
@@ -76,10 +78,16 @@ function join() {
   const name = $("name").value.trim();
   const identifier = $("ident").hidden ? "" : $("ident").value.trim();
   $("joinErr").textContent = "";
-  socket.emit("player:join", { pin, name, identifier }, (res) => {
-    if (!res.ok) { $("joinErr").textContent = res.error; return; }
+  socket.emit("player:join", { pin, name, identifier, seat }, (res) => {
+    if (!res.ok) {
+      $("joinErr").textContent = res.error;
+      // refused on the way back in: show why, not a screen that has stopped
+      if (me) { me = null; show("join"); }
+      return;
+    }
+    seat = res.seat || null;
     me = { pin, name: res.name, identifier, lecture: !!res.lecture, selfPaced: !!res.selfPaced, uploadToken: res.uploadToken || null, team: res.team || null };
-    try { sessionStorage.setItem("tigerquiz", JSON.stringify({ pin, name: res.name, identifier })); } catch {}
+    try { sessionStorage.setItem("tigerquiz", JSON.stringify({ pin, name: res.name, identifier, seat })); } catch {}
     $("me").textContent = `${res.name} · ${pin}`;
     $("waitName").textContent = res.name;
     const wt = $("waitTeam");

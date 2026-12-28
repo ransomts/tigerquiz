@@ -106,6 +106,13 @@ The phones and the server share one machine, so this measures the server and not
 your Wi-Fi or a proxy. Scenario 2 writes a class list named `load-test-…` to
 `quizzes/rosters/` and removes it afterwards.
 
+**Tested 2026-12-27 with 300 phones** on a laptop (Intel i5-1335U, Node 26.15.1).
+Results were on every phone within 0.05 s of the last answer, no answer was lost,
+and everybody got back in after all 300 dropped at once. The server used about
+150 MB of memory and never a whole processor core. Twelve students (4%) mistyping
+the PIN turned nobody else away, nor did eighteen; at twenty-four, 81 people had
+to wait up to ten seconds. Run it on your own server before relying on it.
+
 ### How the code is laid out
 
 `server.js` is wiring only. The pieces it assembles:
@@ -600,7 +607,8 @@ Wrong guesses are therefore rate-limited: twenty to start with, then one back
 every ten seconds. That leaves the same sweep taking about three months, while
 costing a real student nothing, because **only wrong guesses are charged**. That
 distinction matters more than it looks: a class usually shares one address, so
-charging every attempt would throttle the room rather than the intruder.
+charging every attempt would throttle the room rather than the intruder. Trying
+the same wrong PIN again is free, and so is coming back to a game you were in.
 
 Behind a proxy, set `TIGERQUIZ_TRUST_PROXY=true` so the throttle can tell
 clients apart — every socket arrives from `127.0.0.1` otherwise, and one
@@ -721,7 +729,9 @@ before the checkout, since older versions do not have it.
 - Live game state lives in memory; restarting the server ends games in progress.
 - A dropped host can rejoin, but a restarted server cannot be rejoined.
 - Finished games are saved to disk and survive a restart.
-- Players who refresh mid-game rejoin under the same nickname automatically.
+- Players who refresh mid-game rejoin under the same nickname automatically. So does
+  a phone whose Wi-Fi vanished: it holds a secret from when it first joined, so
+  nobody else can take its place by typing its name.
 - Closing the host tab pauses the game and holds it for three minutes. Reopening the
   host page carries on; after that the game is gone.
 - Sound needs a click before it can play, so the host must press "Create game" (any

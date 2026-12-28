@@ -49,6 +49,10 @@ For running it:
 - Jumping ahead and then back no longer pays for a question twice.
 - A question no longer closes early because a phone that had answered went to
   sleep.
+- A phone whose Wi-Fi vanished gets straight back in. It used to be told "That name
+  is taken" for most of a minute.
+- A mistyped PIN counts as one wrong guess, not two, so a class sharing an address
+  is less likely to be held up by the limit.
 - Removing a player takes their answer to the open question with them.
 - "Play again" keeps its teams and its no-points setting in the report, and phones
   can hand in files again.

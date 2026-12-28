@@ -271,7 +271,7 @@ the game, so that a bad signal is an annoyance and not a disqualification.
 - **Missing:** a phone refreshed while the results are up in a game waits for the
   next question instead of showing its result again. Lectures do show it.
 
-*Checked by* browser: "a refreshed phone is still in the game", "homework: a refresh goes back to where it was", "a new join link beats the game before it"; lecture: "a phone that dropped comes back as the same student". *Not checked automatically:* refreshing after answering, in a game.
+*Checked by* browser: "a refreshed phone is still in the game", "homework: a refresh goes back to where it was", "a new join link beats the game before it"; lecture: "a phone that dropped comes back as the same student"; sequences: "PlaceIsKept", "PlaceIsTheirs". *Not checked automatically:* refreshing after answering, in a game.
 
 ### S5. Do homework at my own pace — done
 As a student, I want to work through an assigned quiz whenever I like, one
@@ -610,13 +610,17 @@ long, so that I can meet my institution's rules and answer a student who asks.
 - One student's records can be exported or deleted across every game.
 - Deleting says plainly that backups keep a copy until they are rotated out.
 
-### O8. Hold a full-size class — open
+### O8. Hold a full-size class — done
 As an operator, I want to know how many phones one server carries, so that the
 first lecture of 200 is not the test.
 - A load test joins 300 players from one address, as campus Wi-Fi may present
   them, and answers a question within a few seconds of each other.
 - Nobody is refused for sharing an address, and results appear within a second.
 - The tested size and the machine it was tested on are in the README.
+- More than about twenty people mistyping the PIN at once can hold everybody up for
+  ten seconds; `TIGERQUIZ_JOIN_BURST` raises that.
+
+*Checked by* game: "a mistyped PIN is charged once, not twice". *Not checked automatically:* the size itself. Run `npm run load-test` by hand; real phones, Wi-Fi and a proxy are not in it.
 
 ## Everyone
 

@@ -73,6 +73,7 @@ class Net {
       /** Send exactly this, with nothing added. */
       async raw(ev, ...args) { await handlers.get(ev)(...args); },
       async drop() { net.all.delete(s.id); s.rooms.clear(); await handlers.get("disconnect")(); },
+      disconnect() { net.all.delete(s.id); s.rooms.clear(); handlers.get("disconnect")(); },
       events: () => [...handlers.keys()],
     };
     this.all.set(s.id, s);
@@ -100,7 +101,7 @@ const rule = (ok, name, detail = "") => { if (!ok) throw Object.assign(new Error
 
 /** What both kinds of lesson share: people whose phones come and go. */
 class Lesson {
-  constructor(room, net, host) { this.room = room; this.net = net; this.host = host; this.phones = new Map(); this.removed = new Set(); }
+  constructor(room, net, host) { this.room = room; this.net = net; this.host = host; this.phones = new Map(); this.seats = new Map(); this.removed = new Set(); }
   /** The steps both kinds have. Says whether this was one of them. */
   async shared([what, who, x]) {
     const name = NAMES[who % NAMES.length];
@@ -109,7 +110,21 @@ class Lesson {
       const s = this.net.connect();
       const r = await s.send("player:join", { pin: this.room.pin, name });
       if (this.removed.has(name)) rule(!r.ok, "RemovedStaysRemoved");
-      if (r.ok) this.phones.set(name, s); else await s.drop();
+      if (r.ok) { this.phones.set(name, s); this.seats.set(name, r.seat); } else await s.drop();
+    } else if (what === "wifi" && phone) {
+      // the signal went and came back before the server noticed the first connection had died
+      const stranger = this.net.connect();
+      const no = await stranger.send("player:join", { pin: this.room.pin, name });
+      rule(!no.ok, "PlaceIsTheirs", `somebody else took ${name}'s place`);
+      await stranger.drop();
+      const s = this.net.connect();
+      const r = await s.send("player:join", { pin: this.room.pin, name, seat: this.seats.get(name) });
+      rule(r.ok, "PlaceIsKept", `${name}: ${r.error}`);
+      this.phones.set(name, s);
+      const old = await phone.send("player:answer", 1);
+      rule(!old.ok, "PlaceIsTheirs", "the dead connection could still answer");
+      await phone.drop();
+      rule(this.room.players.get(name)?.connected, "PlaceIsKept", `${name} was marked as gone`);
     } else if (what === "drop" && phone) {
       this.phones.delete(name);
       await phone.drop();
@@ -134,7 +149,7 @@ class Lesson {
 
 class Game extends Lesson {
   tokens = new Map(); // the upload token each phone holds
-  static steps = ["join", "join", "drop", "answer", "answer", "answer", "answer", "answer", "next", "next", "next", "jump", "jump", "jump", "prev", "skip", "revote", "pause", "resume", "remove", "wait", "hostdrop", "hostback", "hostback", "again", "junk"];
+  static steps = ["join", "join", "drop", "wifi", "answer", "answer", "answer", "answer", "answer", "next", "next", "next", "jump", "jump", "jump", "prev", "skip", "revote", "pause", "resume", "remove", "wait", "hostdrop", "hostback", "hostback", "again", "junk"];
   static open(net, rnd) {
     const opts = { scoring: rnd() > 0.2, teams: rnd() < 0.3 ? 2 : 0 };
     const quiz = prepareQuiz({ id: "seq", title: "Sequences", questions: questions.map(normalizeQuestion) });
@@ -222,7 +237,7 @@ class Game extends Lesson {
 class Lecture extends Lesson {
   accepted = new Map(); // question and student -> the answer they were told was taken
   revealed = new Set();
-  static steps = ["join", "join", "drop", "answer", "answer", "answer", "answer", "open", "open", "close", "close", "reveal", "revote", "idle", "wait", "hostdrop", "hostback", "hostback", "stray", "junk", "finish"];
+  static steps = ["join", "join", "drop", "wifi", "answer", "answer", "answer", "answer", "open", "open", "close", "close", "reveal", "revote", "idle", "wait", "hostdrop", "hostback", "hostback", "stray", "junk", "finish"];
   static open(net) {
     const deck = { id: "seq", title: "Sequences", questions: questions.filter((q) => !["multi", "file"].includes(q.type)).map((q, i) => ({ ...q, id: `q${i}`, explanation: secret(i) })) };
     const l = new Lecture(new LectureRoom(net, "123456", "none", deckQuiz(deck), null), net, null);
@@ -330,7 +345,7 @@ for (const Kind of [Game, Lecture]) {
   say(`${bad ? "FAIL" : "ok  "} ${Kind.name}: ${LESSONS - bad}/${LESSONS} lessons kept every rule`);
   for (const [name, { seed, steps, fault }] of found) {
     say(`\n  ${name}: ${fault.message}\n    --seed ${seed} --lessons 1, shortest way there:`);
-    for (const [what, who, x] of steps) say(`      ${what}${/join|drop|answer|remove/.test(what) && !what.startsWith("host") ? ` ${NAMES[who]}` : ""}${/answer|jump|open|wait|stray|junk/.test(what) ? ` (${x})` : ""}`);
+    for (const [what, who, x] of steps) say(`      ${what}${/join|drop|wifi|answer|remove/.test(what) && !what.startsWith("host") ? ` ${NAMES[who]}` : ""}${/answer|jump|open|wait|stray|junk/.test(what) ? ` (${x})` : ""}`);
     if (fault.stack) say(fault.stack.split("\n").slice(1, 4).join("\n"));
   }
   failed += bad;

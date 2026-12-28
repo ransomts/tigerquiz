@@ -48,6 +48,7 @@ const studentId = (i) => `u${String(i).padStart(4, "0")}`;
  * @property {any} rejoined
  * @property {number} rejoinMs
  * @property {number} droppedAt
+ * @property {string} [seat]  what gets this phone back to its place after a silent drop
  */
 
 /** One child's share of the class. The parent sends { id, cmd, arg } and gets { id, result } back. */
@@ -96,7 +97,7 @@ function phones() {
     for (;;) {
       const res = await ask(p, "player:join", credentials(p));
       out.ms = now() - t;
-      if (res.ok) return out;
+      if (res.ok) { p.seat = res.seat; return out; }
       const seconds = /Too many wrong PINs\. Try again in (\d+)/.exec(res.error)?.[1];
       if (!seconds || out.ms > 60_000) return { ...out, error: res.error };
       out.refused += 1;
@@ -163,7 +164,7 @@ function phones() {
           p.s.io.engine.close(); // socket.io then reconnects on its own schedule, as in a browser
           await back;
         }
-        const res = await ask(p, "player:join", credentials(p));
+        const res = await ask(p, "player:join", { ...credentials(p), seat: p.seat });
         p.rejoinMs = now() - p.droppedAt;
         const open = res.state === "question" && res.question?.index === q;
         // if the question ended meanwhile, an answer given before the drop has rightly been paid for
