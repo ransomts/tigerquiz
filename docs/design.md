@@ -110,12 +110,14 @@ They share the server, the phone page and the charts, and differ on purpose:
 | Clock | Yes, and speed earns points | None | A game is a race. A lecture waits for thinking |
 | A question closes | When time is up or everyone has answered | Only when the instructor closes it | Discussion does not end when the last phone does |
 | The answer | With the votes | A separate step | The votes are what there is to discuss |
-| Going back | Asks again and rewinds the scores | Shows what was there | One is a replay, the other is turning a page |
+| Going back | Asks again, rewinds the scores, and forgets every later question | Shows what was there | One is a replay, the other is turning a page |
 | Names | A nickname, plus an identity if asked | The class list, no nickname | A nickname is fun; credit needs a name |
 | Abandoned | Thrown away | Kept | It may be somebody's participation |
 | Who drives | The host screen | The slides; the panel has no controls | Two things to drive is one too many |
 
-When a change suits one and hurts the other, decide it here and add a row.
+When a change suits one and hurts the other, decide it here and add a row. Why
+each was chosen is in [decisions.md](decisions.md), and exactly how both behave,
+step by step, is in [specs/](../specs/README.md).
 
 ## Changing this
 

@@ -20,6 +20,11 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
+# The image has no .git, so /health can only name the commit if the build does:
+#   docker build --build-arg TIGERQUIZ_COMMIT="$(git rev-parse HEAD)" -t tigerquiz .
+ARG TIGERQUIZ_COMMIT=""
+ENV TIGERQUIZ_COMMIT=$TIGERQUIZ_COMMIT
+
 COPY server.js ./
 COPY lib ./lib
 COPY public ./public
@@ -40,5 +45,9 @@ EXPOSE 3000
 # never run as root; compose overrides this to match the host owner of the
 # mounted quizzes/ and data/ directories
 USER node
+
+# node rather than curl, which the image does not have
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
+  CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT || 3000}/health`).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 
 CMD ["node", "server.js"]

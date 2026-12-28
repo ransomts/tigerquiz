@@ -1,7 +1,7 @@
 # Runs the linter, the unit and end-to-end suites, the quiz validator and the
 # type checker on every push. All of them also run locally: npm run lint,
-# npm run test:unit, npm test, npm run test:auth, npm run test:lecture, npm run
-# test:browser (needs Chrome), npm run check, npm run typecheck. npm run coverage reports on the units.
+# npm run test:unit, npm test, npm run test:auth, npm run test:lecture,
+# npm run test:ops, npm run test:browser (needs Chrome), npm run check, npm run typecheck. npm run coverage reports on the units.
 #
 # This workflow is a required check on main, so a red build cannot land.
 name: CI
@@ -30,6 +30,9 @@ jobs:
       - run: npm test
       - run: npm run test:auth
       - run: npm run test:lecture
+      - run: npm run test:ops # the runner image comes with sqlite3
+      - run: npm run test:sequences
+      - run: npm run specs # Java comes with the runner image
       - run: npm run test:browser # the runner image comes with Chrome
       - run: npm run check
       - run: npm run typecheck

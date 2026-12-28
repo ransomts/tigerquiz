@@ -350,3 +350,13 @@ route();
     bar.hidden = false;
   } catch { /* older server, or offline; the page still works */ }
 })();
+
+// Which build is running, so "which version is this?" has an answer.
+(async () => {
+  try {
+    const { version, commit } = await fetch("health").then((r) => r.json());
+    if (!version) return;
+    $("version").textContent = `tigerquiz ${version}${commit ? ` (${commit})` : ""}`;
+    $("version").hidden = false;
+  } catch { /* the page works without it */ }
+})();

@@ -84,6 +84,7 @@ try {
   await testHomework();
   await testGradebook();
   await testTeams();
+  await testWrongPins(); // last: it uses up this address's guesses
 } catch (e) {
   console.error("\nthrew:", e.message);
   fail.push(e.message);
@@ -913,6 +914,24 @@ async function testKickedPlayer() {
   gone.close();
   host.close();
   await wait(100);
+}
+
+// ---------- one mistake, one guess ----------
+async function testWrongPins() {
+  console.log("\n# wrong PINs");
+  // The page looks a PIN up and then the student presses Join: one mistake.
+  // A class shares one allowance, so it has to last. 15 pairs fit in 20 guesses
+  // only if the second of each pair is free.
+  const refusals = [];
+  for (let i = 0; i < 15; i++) {
+    const s = io(URL, { forceNew: true });
+    const pin = `00000${i}`.slice(-6);
+    await new Promise((r) => s.emit("player:lobby", { pin }, r));
+    const res = /** @type {any} */ (await new Promise((r) => s.emit("player:join", { pin, name: `Typo ${i}` }, r)));
+    refusals.push(res.error);
+    s.close();
+  }
+  check("a mistyped PIN is charged once, not twice", refusals.every((e) => e === "Game not found"), [...new Set(refusals)].join("; "));
 }
 
 // ---------- no points: graded, reported, but no points and no leaderboard ----------
