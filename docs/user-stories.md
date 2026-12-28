@@ -137,6 +137,24 @@ class can be split by table rather than ranked one against another.
   rank after each question.
 - The report records each player's team.
 
+### H15. Ask more kinds of question from my slides — open
+As a host asking questions from inside my own slides (H13, in progress), I want
+more than multiple choice, true/false and polls, so that the question fits the
+material rather than the other way round.
+- Numeric and select-all come first, then short text and word clouds.
+- Each type keeps the two steps: the answers are shown first, and which of them
+  are right only on the next click.
+- A type the slides cannot ask is refused by name before the lecture starts.
+
+### H16. Give one student more time — open
+As a host, I want to set extra time for a particular student, so that an
+accommodation does not mean slowing or removing the clock for everyone.
+- A multiplier such as 1.5 or 2 is kept with the student on the class list and
+  applies to every timed game they join.
+- Their phone shows their own clock, and speed points are worked out against it.
+- Nothing on the projector or on other phones says who has extra time.
+- The question does not close on them when everyone else has finished.
+
 ## Student
 
 ### S1. Join from a phone with nothing to install — done
@@ -200,6 +218,24 @@ sensitive question honestly.
   one to a person.
 - Only polls, word clouds, written answers and files can be anonymous, since
   a scored answer has to belong to somebody.
+
+### S7. Ask a question without raising my hand — open
+As a student, I want to send the instructor a question from my phone, so that I
+can ask in a large room or when I would rather not speak up.
+- Questions can be sent at any point in a game or lecture, and classmates can
+  upvote one instead of asking it again.
+- An "I'm lost" button sends a signal with nothing to type.
+- The instructor sees the list and the count privately; nothing reaches the
+  projector unless they put it there.
+- The instructor can remove a question, mark it answered, or turn this off.
+
+### S8. Say how sure I am — open
+As a student, I want to say how confident I was in an answer, so that a lucky
+guess and a firm misconception do not look the same.
+- An instructor can switch it on for a question. It takes one tap after
+  answering, and skipping it does not affect the answer.
+- Confidence never changes the score.
+- The results and the report separate confident wrong answers from unsure ones.
 
 ## Author
 
@@ -284,6 +320,25 @@ that the scoring reflects what matters.
 - The host screen shows a badge and the phone a note, so nobody is surprised.
 - The report keeps the weight, so marking by hand pays the right amount.
 
+### A9. Write math and code — open
+As an author, I want formulas and formatted code in questions, choices and
+explanations, so that a technical course does not have to describe them in words.
+- LaTeX math and code blocks display on the host screen, on phones, in the
+  result charts and in reports.
+- Code keeps its line breaks and indentation, and scrolls rather than wraps on
+  a narrow phone.
+- Screen readers get the math as math, not as a picture.
+- It works with no internet connection, like the rest of the app.
+- The editor previews it, and the checker reports math that will not display.
+
+### A10. Tie questions to learning objectives — open
+As an author, I want to tag a question with the objectives it checks, so that
+results say what a class has learned and not only which quiz it took.
+- A question can carry several objectives, typed or picked from ones already used.
+- A report gives the correct rate for each objective, and the Students tab gives
+  the same across the term.
+- Tags survive import, copying and review quizzes.
+
 ## Reviewer
 
 ### R1. See how a lesson went — done
@@ -347,6 +402,16 @@ worked solutions can be handed in through the same tool.
 - Files live beside the database, are covered by the backup job, and go when
   the report is deleted.
 
+### R8. Find the questions that need rewriting — open
+As a reviewer, I want to know which questions are not doing their job, so that I
+can fix them before using them again.
+- Each scored question shows how hard it was and whether students who did well
+  overall were the ones who got it right.
+- Questions nearly everyone gets right, and ones strong students miss, are
+  flagged with the reason in plain words.
+- Results are combined over every time the question was used, and nothing is
+  flagged on too few answers to mean anything.
+
 ## Operator
 
 ### O1. Run it with nothing but Node — done
@@ -389,6 +454,17 @@ be merged on a glance.
 - Lint, typecheck, unit tests and full websocket games run in CI on every push.
 - The code stays plain JavaScript with TypeScript as a checker only, so the
   deploy path has no build step.
+
+### O6. Let students sign in with their campus account — open
+As an operator, I want joining to go through the campus sign-in when a class
+needs it, so that nobody can answer under a classmate's name.
+- It is chosen per game. Everything else keeps the open join page.
+- The signed-in username is matched to the class list; someone who is not on it
+  is told so.
+- It uses the same proxy header as instructor sign-in, and signing in as a
+  student gives no access to teacher pages.
+- It proves who answered, not that they were in the room, and the documentation
+  says so.
 
 ## How to use this document
 
