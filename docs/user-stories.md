@@ -7,8 +7,9 @@ done** means one is not and says what is missing, and **open** means it is
 wanted and not built.
 
 "Checked by" names the automated checks that prove a story, by suite: *game*,
-*auth*, *lecture* and *browser* are `test/*.test.mjs` run by `npm test` and
-`npm run test:…`; *questions*, *import* and *ratelimit* are the unit tests.
+*auth*, *lecture*, *browser*, *sequences* and *ops* are `test/*.test.mjs` run by `npm test` and
+`npm run test:…`; *questions*, *import* and *ratelimit* are the unit tests. *specs* names a rule in
+`specs/`, proved for the design and tested against the code by *sequences*.
 Whatever no test covers is said too. `npm run test:unit` fails if a named check
 does not exist.
 
@@ -51,9 +52,10 @@ that the game follows the discussion rather than the other way round.
 - Back replays the previous question. Replaying rewinds every score and
   streak to what they were before that question, so nobody is paid twice.
 - Jump to opens any question directly; skipped questions stay unanswered.
-- "End question now" closes a question the class is clearly done with.
+- "End question now" closes a question the class is clearly done with. It closes by
+  itself once everyone whose phone is connected has answered, and not before.
 
-*Checked by* game: "pausing tells players", "answers are refused while paused", "paused time is not deducted", "replaying does not award the question twice", "the host can jump to any question"; browser: "a focused button does its own job". *Not checked automatically:* the arrow keys and P.
+*Checked by* game: "pausing tells players", "answers are refused while paused", "paused time is not deducted", "replaying does not award the question twice", "the host can jump to any question"; specs: "ScoreMatchesReport", "PauseHolds"; browser: "a focused button does its own job". *Not checked automatically:* the arrow keys and P.
 
 ### H3. Survive a dropped laptop — done
 As a host, I want a closed lid or a wifi blip not to end the lesson, so that I
@@ -63,7 +65,7 @@ can trust the tool in a room I do not control.
 - Reopening the host page rejoins the same game automatically and puts the
   screen back on whichever question or result it was showing.
 
-*Checked by* game: "players are told the host dropped", "the game resumes with the right token", "the current question is replayed to the host", "a wrong token cannot take over a game".
+*Checked by* game: "players are told the host dropped", "the game resumes with the right token", "the current question is replayed to the host", "a wrong token cannot take over a game"; specs: "WaitsForHost".
 
 ### H4. Teach from the results, not just show them — done
 As a host, I want each results screen to tell me what the class believes, so
@@ -113,7 +115,7 @@ participation is not lost to a late bus.
 - Rewinding past a latecomer's first question zeroes them, so a replay cannot
   pay them twice.
 
-*Checked by* game: "a player can join after the start", "the join screen is told the game is under way", "a removed player cannot rejoin", "a replay does not pay the latecomer twice".
+*Checked by* game: "a player can join after the start", "the join screen is told the game is under way", "a removed player cannot rejoin"; specs: "RemovedStaysRemoved"; game: "a replay does not pay the latecomer twice".
 
 ### H8. Keep the room civil — done
 As a host, I want rude nicknames kept out and the power to remove anyone, so
@@ -142,7 +144,7 @@ a moment and not a screen.
 - "Play again, same players" restarts the quiz with everyone still in the room
   and scores at zero, recorded as a separate game.
 
-*Checked by* game: "players on the same score share a rank", "replaying keeps the players", "replaying clears the scores". *Not checked automatically:* the order of the reveal and the sound.
+*Checked by* game: "players on the same score share a rank", "replaying keeps the players", "replaying clears the scores"; sequences: "ReportKnowsTheGame", "UploadsReachThisGame". *Not checked automatically:* the order of the reveal and the sound.
 
 ### H11. Set homework — done
 As a host, I want to leave a quiz open for students to do in their own time,
@@ -181,7 +183,7 @@ teach from one deck instead of switching between two programs.
 - Losing the network leaves the slides working, and the question picks up where
   it was.
 
-*Checked by* lecture: "the projector was not told the answer", "coming back to an open question keeps its answers", "the slides reconnect where they were", "the messages that run a game cannot disturb it"; browser: "lecture: the votes do not give the answer away". *Not checked automatically:* the slide deck itself, which lives outside this repository.
+*Checked by* lecture: "the projector was not told the answer", "coming back to an open question keeps its answers", "the slides reconnect where they were", "the messages that run a game cannot disturb it"; specs: "NothingEarly", "NothingLost", "RevealIsFinal"; browser: "lecture: the votes do not give the answer away". *Not checked automatically:* the slide deck itself, which lives outside this repository.
 
 ### H14. Credit people for taking part — done
 As a host, I want to know who answered, whether or not they were right, so that I
@@ -191,7 +193,7 @@ can give participation credit.
 - The download has everyone on the list, with the absent on zero.
 - A crash, or forgetting to finish, does not lose the record.
 
-*Checked by* lecture: "participation is keyed by the class list's id", "a shared name is asked for a username", "the absent are listed on zero", "a crash loses no lecture"; browser: "lecture: the report credits who answered".
+*Checked by* lecture: "participation is keyed by the class list's id", "a shared name is asked for a username", "the absent are listed on zero", "a crash loses no lecture"; specs: "EveryVoteStored"; browser: "lecture: the report credits who answered".
 
 ### H15. Ask more kinds of question from my slides — open
 As a host asking questions from inside my own slides (H13), I want
@@ -511,7 +513,7 @@ worked solutions can be handed in through the same tool.
 - Files live beside the database, are covered by the backup job, and go when
   the report is deleted.
 
-*Checked by* game: "only photos and PDFs are accepted", "nobody can answer with an upload that is not theirs", "a handed-in file is in the report". *Not checked automatically:* the 10 MB limit, and removal with the report.
+*Checked by* game: "only photos and PDFs are accepted", "nobody can answer with an upload that is not theirs", "a handed-in file is in the report"; ops: "deleting a report deletes its files". *Not checked automatically:* the 10 MB limit.
 
 ### R8. Find the questions that need rewriting — open
 As a reviewer, I want to know which questions are not doing their job, so that I
@@ -563,9 +565,11 @@ upgrade is not a mystery to the people playing.
 - Finished games and open homework survive a restart; half-played live rooms
   are swept.
 - The database is checkpointed on the way out, and a backup job can read it
-  while the server writes.
+  while the server writes. A backup holds the handed-in files as well, and a script
+  puts it back.
+- A message no real page would send cannot stop the server.
 
-*Checked by* lecture: "a crash loses no lecture". *Not checked automatically:* the warning to players, homework across a restart, and the backup job.
+*Checked by* lecture: "a crash loses no lecture"; ops: "a backup can be taken while the server runs", "the restored report opens with its file", "it has every column a new one has". *Not checked automatically:* the warning to players, and homework across a restart.
 
 ### O5. Trust the upgrades — done
 As an operator, I want every push checked, so that weekly dependency bumps can
@@ -587,11 +591,20 @@ needs it, so that nobody can answer under a classmate's name.
 - It proves who answered, not that they were in the room, and the documentation
   says so.
 
+### O9. Know what is running — done
+As an operator, I want to see which version is up and whether it is well, so
+that I can tell an upgrade worked, and a monitor can tell me when it has not.
+- `/health` gives the version and whether the database answers, without signing
+  in, and says nothing about who is playing.
+- The version is in the startup log and on the reports page.
+
+*Checked by* ops: "it names the version and the commit", "it says nothing else", "health is 503 when the database does not answer".
+
 ### O7. Know what is kept about students — open
 As an operator, I want a stated answer to what is stored, where, and for how
 long, so that I can meet my institution's rules and answer a student who asks.
 - The documentation lists everything kept: names, IDs, answers, uploaded files,
-  and backups of all of them.
+  and backups of all of them. (Written: [privacy.md](privacy.md).)
 - Reports older than a chosen age can be removed on a schedule, with their
   files. Today everything is kept until somebody deletes a report by hand.
 - One student's records can be exported or deleted across every game.
@@ -626,7 +639,8 @@ arrangement to take part. The rules are in [design.md](design.md).
 ## How to use this document
 
 - A new feature starts as a story here, with criteria that can be checked
-  against the app. Write the story before the code.
+  against the app. Then write a test that fails, then the code.
+  [CONTRIBUTING.md](../CONTRIBUTING.md) has the steps.
 - When a story moves from open to done, name the checks that cover it under
   "Checked by", and say what they do not cover.
 - If a criterion turns out to be false, mark the story partly done and say what

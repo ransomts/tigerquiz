@@ -31,6 +31,8 @@ jobs:
       - run: npm run test:auth
       - run: npm run test:lecture
       - run: npm run test:ops # the runner image comes with sqlite3
+      - run: npm run test:sequences
+      - run: npm run specs # Java comes with the runner image
       - run: npm run test:browser # the runner image comes with Chrome
       - run: npm run check
       - run: npm run typecheck

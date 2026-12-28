@@ -36,6 +36,9 @@ one lesson from start to finish, with screenshots.
 stories with acceptance criteria, how each is checked, and which are still open.
 [docs/journeys.md](docs/journeys.md) follows each kind of person from start to
 finish, and [docs/design.md](docs/design.md) is the design spec.
+[docs/privacy.md](docs/privacy.md) says what is kept about students, and
+[docs/decisions.md](docs/decisions.md) why things are the way they are. To change
+something, start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 - Host screen: `http://<your-ip>:3000/host.html`
 - Players: `http://<your-ip>:3000/` and enter the PIN (or `/?pin=123456`)
@@ -58,6 +61,8 @@ npm test           # plays full games over websockets against a throwaway databa
 npm run test:auth  # sign-in and per-instructor ownership
 npm run test:lecture  # questions asked from inside slides
 npm run test:ops   # backup, restore and upgrade drill; needs the sqlite3 command
+npm run test:sequences  # thousands of random lessons; the rules must hold in any order
+npm run specs      # model-check the design in specs/; needs Java
 npm run test:browser  # every screen in a real browser; needs Chrome
 npm run screenshots   # retake the pictures in docs/images
 npm run check      # validate every quiz and class list before a lesson

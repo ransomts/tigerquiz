@@ -46,11 +46,21 @@ For running it:
 - Backups now include the files students handed in. Earlier ones hold only the
   database, whatever the README said, so take a new one.
 - A second backup on the same day no longer fails.
+- Jumping ahead and then back no longer pays for a question twice.
+- A question no longer closes early because a phone that had answered went to
+  sleep.
+- Removing a player takes their answer to the open question with them.
+- "Play again" keeps its teams and its no-points setting in the report, and phones
+  can hand in files again.
+- Deleting a report deletes the files students handed in. Reports deleted before
+  this left theirs in `data/uploads/`.
 - Handed-in files are found again when a backup is restored to a different
   directory.
 
 ### Security
 
+- A malformed message from a client can no longer stop the server. Update if yours
+  is on the internet.
 - `lecture.html` is a new teacher page. If your proxy lists the pages that need
   a password, add it.
 - Updated packages with known vulnerabilities.

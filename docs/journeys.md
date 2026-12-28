@@ -97,9 +97,9 @@ another device needs the same nickname.
 | Journey | Steps | What can go wrong | Stories |
 | --- | --- | --- | --- |
 | Install | Clone, `npm install`, `npm start`; then the proxy and the password | `lecture.html` is a teacher page and needs protecting too | O1, O2 |
-| Update | Back up, pull, restart | Live games end, and players are told. Reports, homework and lectures survive | O4, O5 |
-| Restore | Stop, copy the backup over the database, start | Uploaded files are in the backup too, beside the database | O4, R7 |
-| Asked about student data | No set answer yet (gap) | Reports are kept until somebody deletes them | O7 |
+| Update | Back up, look at `/health`, pull, restart, look at `/health` again | Live games end, and players are told. Reports, homework and lectures survive | O4, O5, O9 |
+| Restore | Stop, run `deploy/restore.sh`, start | Do not copy the file over by hand: a leftover `-wal` would ruin it. What was there is kept aside | O4, R7 |
+| Asked about student data | [privacy.md](privacy.md) says what is kept and where | Reports are kept until somebody deletes them (gap) | O7 |
 
 ## Gaps
 
