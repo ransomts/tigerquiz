@@ -10,6 +10,7 @@
     "test:unit": "node --test test/questions.test.mjs test/ratelimit.test.mjs test/import.test.mjs",
     "test": "node test/game.test.mjs",
     "test:auth": "node test/auth.test.mjs",
+    "test:lecture": "node test/lecture.test.mjs",
     "check": "node tools/check-quizzes.mjs",
     "lint": "eslint .",
     "typecheck": "tsc",

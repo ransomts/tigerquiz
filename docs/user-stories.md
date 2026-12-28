@@ -137,6 +137,25 @@ class can be split by table rather than ranked one against another.
   rank after each question.
 - The report records each player's team.
 
+### H13. Ask from inside my own slides — done
+As a host, I want to ask a question from the slide it belongs to, so that I
+teach from one deck instead of switching between two programs.
+- The slides open and close questions; the panel inside them has no controls and
+  never takes the keyboard.
+- The vote closes when I say so. The votes and the answer are separate steps, and
+  no screen is sent the answer before the second.
+- Leaving a slide and coming back never loses an answer, in any order.
+- Losing the network leaves the slides working, and the question picks up where
+  it was.
+
+### H14. Credit people for taking part — done
+As a host, I want to know who answered, whether or not they were right, so that I
+can give participation credit.
+- Students are matched to the class list by id, and a shared name is settled by
+  username rather than guessed.
+- The download has everyone on the list, with the absent on zero.
+- A crash, or forgetting to finish, does not lose the record.
+
 ## Student
 
 ### S1. Join from a phone with nothing to install — done

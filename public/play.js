@@ -38,6 +38,15 @@ function lookup() {
   if (pin.length < 4) { $("gameTitle").textContent = ""; $("ident").hidden = true; return; }
   socket.emit("player:lobby", { pin }, (res) => {
     if (!res.ok) { $("gameTitle").textContent = ""; $("ident").hidden = true; return; }
+    // a lecture with a class list knows everyone's name already, so it only asks who you are
+    $("nameRow").hidden = !!(res.lecture && res.roster);
+    if (res.lecture) {
+      $("gameTitle").textContent = res.title;
+      $("ident").hidden = !res.identifier;
+      $("ident").placeholder = "Your name or username";
+      $("ident").setAttribute("aria-label", "Your name or username, as on the class list");
+      return;
+    }
     // say what kind of thing this code opens, so nobody is surprised after joining
     let title = res.title;
     if (res.closed) title += " · closed";
@@ -58,14 +67,16 @@ function join() {
   $("joinErr").textContent = "";
   socket.emit("player:join", { pin, name, identifier }, (res) => {
     if (!res.ok) { $("joinErr").textContent = res.error; return; }
-    me = { pin, name: res.name, identifier, selfPaced: !!res.selfPaced, uploadToken: res.uploadToken || null, team: res.team || null };
+    me = { pin, name: res.name, identifier, lecture: !!res.lecture, selfPaced: !!res.selfPaced, uploadToken: res.uploadToken || null, team: res.team || null };
     try { sessionStorage.setItem("tigerquiz", JSON.stringify({ pin, name: res.name, identifier })); } catch {}
     $("me").textContent = `${res.name} · ${pin}`;
     $("waitName").textContent = res.name;
     const wt = $("waitTeam");
     wt.hidden = !res.team;
     if (res.team) { wt.textContent = `You're on ${res.team.name}`; wt.className = `teamline t${res.team.index}`; }
-    if (res.state === "question" && res.question) {
+    if (res.lecture) {
+      renderLecture(res.lecture);
+    } else if (res.state === "question" && res.question) {
       if (res.answered) show("answered");
       else renderQuestion(res.question);
     } else if (res.state === "end") {
@@ -129,7 +140,7 @@ function renderQuestion(q) {
   const builder = BUILDERS[q.type] || BUILDERS.choice;
   builder(q, area);
 
-  if (q.index != null) $("qCount").textContent = `Q${q.index + 1} / ${q.total}`;
+  if (q.index != null && q.total != null) $("qCount").textContent = `Q${q.index + 1} / ${q.total}`;
   // homework has no clock to race; the bar just sits full
   startTimer(q.selfPaced ? null : q.endsAt, q.totalMs);
   show("question");
@@ -484,7 +495,9 @@ function buildButtons(q, area, onClick) {
   for (let i = 0; i < n; i++) {
     const b = document.createElement("button");
     b.className = `choice c${i}`;
-    b.innerHTML = `<span class="sym">${SYMS[i] ?? i + 1}</span>`;
+    // the shape is only worth reading aloud when it is all the button has
+    const named = !!(q.labels && q.labels[i]);
+    b.innerHTML = `<span class="sym"${named ? ' aria-hidden="true"' : ""}>${SYMS[i] ?? i + 1}</span>`;
     // labels are shown when knowing them cannot give the answer away
     if (q.labels && q.labels[i]) {
       const t = document.createElement("span");
@@ -534,6 +547,7 @@ function answer(response) {
     // before it acknowledges the answer. By the time this runs the result
     // screen may already be up, and must not be covered by "locked in".
     if (!$("question").classList.contains("active")) return;
+    if (me?.lecture) { renderLecture({ phase: "question", answered: true }); return; }
     $("answeredTitle").textContent = "Answer locked in";
     show("answered");
   });
@@ -549,6 +563,44 @@ $("nextBtn").onclick = () => {
     else renderEnd(res.end);
   });
 };
+
+// ---------- lectures: questions asked from inside the slides ----------
+// One message says what this phone should be showing, whatever it showed
+// before, so a phone that slept through three slides wakes up in the right place.
+function renderLecture(v) {
+  $("status").textContent = "";
+  if (v.phase === "question" && !v.answered) {
+    renderQuestion(v.question);
+    $("qCount").textContent = "";
+    $("qBar").parentElement.hidden = true; // no clock, so no bar standing full
+    announce(v.question.revote ? "Vote again" : "New question", $("qText"));
+    return;
+  }
+  if (v.phase === "results") {
+    renderResult(v.result);
+    announce("", $("resultTitle"));
+    return;
+  }
+  const [title, note] =
+    v.phase === "question" ? ["Answer locked in", "You can change your mind only if there is a second vote."]
+    : v.phase === "votes" ? ["Voting closed", "Look at the screen."]
+    : v.phase === "end" ? ["Thanks for taking part", "You can close this page."]
+    : ["Look at the screen", "Questions appear here when they are asked."];
+  // nothing changed for somebody already reading this
+  if ($("lecture").classList.contains("active") && $("lectureTitle").textContent === title) return;
+  $("lectureTitle").textContent = title;
+  $("lectureNote").textContent = note;
+  show("lecture");
+  announce(`${title}. ${note}`, $("lectureTitle"));
+}
+
+/** Tell a screen reader the screen changed, and put its cursor where reading starts. */
+function announce(text, target) {
+  $("announce").textContent = text;
+  target.focus({ preventScroll: true });
+}
+
+socket.on("lecture:phone", renderLecture);
 
 socket.on("game:question", (q) => { lastQuestion = q; renderQuestion(q); });
 

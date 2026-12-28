@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tigerquiz · start a lecture</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section id="setup" class="screen center active">
+    <h1>Start a lecture</h1>
+    <p id="deckLine" class="muted" role="status">Waiting for your slides. Open this page from the slides, with the L key.</p>
+    <label class="field" id="fileField"><span class="fieldlabel">Or choose the questions file the slides were built with</span>
+      <input type="file" id="deckFile" accept="application/json,.json"></label>
+    <label class="field"><span class="fieldlabel">Class list</span><select id="rosterSel"></select></label>
+    <p id="rosterWarn" class="muted small" hidden>Without a class list, students pick a nickname and nobody can be given credit.</p>
+    <button id="startBtn" class="primary" disabled>Start</button>
+    <div id="err" class="error" role="alert"></div>
+  </section>
+  <section id="done" class="screen center">
+    <h1>Lecture started</h1>
+    <p id="doneLine" class="muted"></p>
+    <label class="field" id="codeField"><span class="fieldlabel">Paste this into the slides to connect them</span>
+      <input id="code" readonly></label>
+  </section>
+</main>
+<script src="socket.io/socket.io.js"></script>
+<script src="local-deck.js"></script>
+<script src="lecture.js"></script>
+</body>
+</html>

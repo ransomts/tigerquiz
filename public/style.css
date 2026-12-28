@@ -682,3 +682,27 @@ ol.board li .members { display: block; font-size: 0.85rem; font-weight: 400; }
 .marks button.on { background: #f56600; color: #fff; }
 @media (max-width: 40rem) { .markrow { grid-template-columns: 1fr; } }
 .btnlink.small { padding: 0.35rem 0.6rem; font-size: 0.9rem; }
+/* read aloud, never seen */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* these take focus so a screen reader starts there; they are not controls */
+#lectureTitle:focus, #resultTitle:focus, #qText:focus { outline: none; }
+
+/* ---------- the panel inside a lecture's slides ---------- */
+body.stage { overflow: hidden; }
+body.stage main { padding: 2vmin 3vmin; min-height: 0; }
+body.stage .screen { min-height: 0; }
+body.stage[data-size="badge"], body.stage[data-size="none"] { background: transparent; }
+body.stage[data-size="badge"] main { padding: 0; justify-content: center; }
+.stage-badge { background: var(--panel); border-radius: 0.6rem; padding: 0.35rem 0.8rem; font-size: 1.6rem; font-weight: 700; text-align: center; white-space: nowrap; align-self: center; }
+body.stage .bar .label { font-size: clamp(1rem, 2.4vw, 2rem); }
+body.stage .bar .count { font-size: clamp(2rem, 5vw, 4rem); }
+body.stage .results-chart { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+body.stage .bars { width: 100%; min-height: 0; }
+body.stage #join { gap: 3vh; }
+body.stage #join p { font-size: clamp(1.2rem, 2.8vw, 2.6rem); margin: 0; }
+body.stage .shiftnote { font-size: clamp(1rem, 2.2vw, 2rem); }
+/* with nothing marked right, nothing is dimmed: dimming every choice would read as "all wrong" */
+body.stage.unmarked .bar:not(.correct) .label { opacity: 1; }
+body.stage .explain { font-size: clamp(1rem, 2vw, 1.7rem); }
+.stage-hint { text-align: center; font-size: clamp(1rem, 1.8vw, 1.5rem); color: var(--muted); margin: 0; }
+body.stage .qr { width: min(45vh, 40vw); height: auto; }

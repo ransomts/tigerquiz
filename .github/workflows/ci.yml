@@ -29,5 +29,6 @@ jobs:
       - run: npm run test:unit
       - run: npm test
       - run: npm run test:auth
+      - run: npm run test:lecture
       - run: npm run check
       - run: npm run typecheck

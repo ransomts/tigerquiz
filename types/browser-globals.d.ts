@@ -29,3 +29,11 @@ declare const Sound: {
 };
 // public/import.js, loaded by edit.html before edit.js
 declare const TQImport: any;
+
+// public/charts.js, loaded by host.html and stage.html before their own scripts
+declare const SYMS: string[];
+/** One drawing function per kind of summary; each fills the element it is given. */
+declare const SUMMARY: Record<string, (r: any, body: HTMLElement) => void>;
+
+// public/local-deck.js, loaded by stage.html and lecture.html
+declare const fromLocalDeck: (origin: string) => boolean;

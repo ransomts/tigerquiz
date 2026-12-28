@@ -903,7 +903,7 @@ async function openRoster(id) {
   $("rId").value = id;
   const list = Array.isArray(data) ? data : data.students || [];
   $("rStudents").value = list
-    .map((s) => (typeof s === "string" ? s : s.id ? `${s.name}, ${s.id}` : s.name))
+    .map((s) => (typeof s === "string" ? s : s.login ? `${s.name}, ${s.id ?? ""}, ${s.login}` : s.id ? `${s.name}, ${s.id}` : s.name))
     .join("\n");
   setRosterState("saved", "Saved");
 }
@@ -917,8 +917,8 @@ $("rosterSaveBtn").onclick = async () => {
   const id = $("rId").value.trim() || slug($("rTitle").value);
   if (!id) return alert("Give the class a name or a file name");
   const students = $("rStudents").value.split("\n").map((line) => {
-    const [name, sid] = line.split(",");
-    return { name: (name || "").trim(), id: (sid || "").trim() };
+    const [name, sid, login] = line.split(",");
+    return { name: (name || "").trim(), id: (sid || "").trim(), login: (login || "").trim() };
   }).filter((s) => s.name);
   const res = await api(`api/roster/${encodeURIComponent(id)}`, {
     method: "PUT", headers: { "Content-Type": "application/json" },

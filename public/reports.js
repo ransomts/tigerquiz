@@ -10,6 +10,7 @@ const kindLabel = (g) => {
   const bits = [];
   if (g.kind === "assignment") bits.push("homework");
   else if (g.kind === "quick") bits.push("quick questions");
+  else if (g.kind === "lecture") bits.push("slides");
   if (g.scoring === 0) bits.push("lecture mode");
   return bits.join(", ");
 };
@@ -116,6 +117,8 @@ async function showDetail(id) {
   const kind = kindLabel(r.game);
   $("dWhen").textContent = `${fmtDate(r.game.started_at)} · ${r.game.kind === "assignment" ? "code" : "PIN"} ${r.game.pin}${kind ? ` · ${kind}` : ""}`;
   $("csvLink").href = `api/reports/${encodeURIComponent(id)}/csv`;
+  $("partLink").hidden = r.game.kind !== "lecture";
+  $("partLink").href = `api/reports/${encodeURIComponent(id)}/participation`;
   const msg = $("dMsg");
   msg.hidden = true;
   $("reviewBtn").onclick = async () => {

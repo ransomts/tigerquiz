@@ -54,6 +54,7 @@ npm run lint       # eslint
 npm run test:unit  # scoring, validation and the join throttle, in process
 npm test           # plays full games over websockets against a throwaway database
 npm run test:auth  # sign-in and per-instructor ownership
+npm run test:lecture  # questions asked from inside slides
 npm run check      # validate every quiz and class list before a lesson
 npm run typecheck  # type-check the JavaScript in place; no build step
 npm run coverage   # line coverage of the pure logic
@@ -76,6 +77,7 @@ Dependabot upgrade PRs safe to merge on a glance.
 | `lib/content.js` | Reading and writing quizzes and class lists on disk |
 | `lib/routes.js` | The HTTP API the teacher's browser calls |
 | `lib/room.js` | One live game: players, clock, scoring, rewind |
+| `lib/lecture.js` | A lecture driven by somebody's slides: no clock, no points |
 | `lib/registry.js` | Every open game, and the host keys that create them |
 | `lib/sockets.js` | The websocket messages, for hosts and players |
 | `lib/questions.js` | Question types: validation, presentation, grading |
@@ -147,7 +149,7 @@ needs, so the proxy can ask for a password on the second group:
 
 | Public | Teacher only |
 | --- | --- |
-| `/`, `style.css`, `sound.js` | `host.html`, `edit.html`, `reports.html` |
+| `/`, `style.css`, the scripts, `stage.html` | `host.html`, `edit.html`, `reports.html`, `lecture.html` |
 | `socket.io/`, `/quiz-images/`, `/quiz-media/` | everything under `/api/` |
 | `/api/nickname`, `/uploads/` | |
 
@@ -352,7 +354,8 @@ Use the editor, or put a roster in `quizzes/rosters/` by hand:
 }
 ```
 
-A plain array of names works too. Pick a class list when creating a game and players
+A plain array of names works too. A student may also have a `login`, a username they can join a lecture with.
+Pick a class list when creating a game and players
 must identify themselves as somebody on it, by name or by id. Matching ignores case,
 spacing and punctuation. The report then names anyone who never played.
 
@@ -404,6 +407,35 @@ If the host's browser disconnects, the game is paused and held open for three
 minutes rather than destroyed, and players are told the host is away. Reopening
 the host page rejoins the same game automatically and puts the screen back where
 it was. Set `HOST_GRACE_MS` to change how long a game waits.
+
+## Lectures: questions inside your own slides
+
+A lecture is run by a slide deck rather than by the host screen. The deck
+stays on the instructor's laptop; it opens `lecture.html` to sign in and start,
+then shows `stage.html` in a frame and tells it which question to ask. Students
+join with a PIN once and keep the page open all class.
+
+It differs from a game on purpose:
+
+- There is no clock, and a vote stays open until the instructor closes it.
+- Closing the vote shows the votes; the answer is a separate step. Until then
+  nothing sent to a phone or the projector says which choice is right, so
+  "discuss and vote again" is an honest second vote.
+- Questions are opened by id in any order. Going back shows a question as it
+  was left and never erases an answer.
+- With a class list there is no nickname: students give their name, id or
+  username, and two people of the same name are asked for the username.
+- Answers are written down as they arrive. A lecture nobody finished is saved
+  after 30 minutes without its slides (`LECTURE_GRACE_MS`), or when the server
+  next starts.
+
+The report has a **Download participation** link: one row per student with the
+class list's id, how many questions they answered and how many were asked.
+
+The deck sends its questions when the lecture starts, as
+`{ "title", "questions": [{ "id", "type", "text", "choices", "answer", "explanation" }] }`.
+`type` is `choice`, `truefalse` or `poll`. Only a page served from
+`http://localhost` or `http://127.0.0.1` can start or drive a lecture this way.
 
 ## Homework
 

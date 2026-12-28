@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tigerquiz · lecture panel</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="stage" data-size="none">
+<main>
+  <section id="join" class="screen center">
+    <h1 id="joinTitle">Join in</h1>
+    <div class="join-info">
+      <div id="joinQr" class="qr" role="img" aria-label="QR code to join"></div>
+      <div>
+        <p class="muted">Join at <strong id="joinUrl"></strong> with PIN</p>
+        <div class="pin" id="joinPin"></div>
+      </div>
+    </div>
+    <p><strong id="joinCount">0</strong> here</p>
+  </section>
+
+  <section id="badge" class="screen"><div class="stage-badge" id="badgeText"></div></section>
+
+  <section id="chart" class="screen">
+    <h1 id="cText" style="text-align:center"></h1>
+    <div class="panel results-chart">
+      <div id="cBody"></div>
+      <p id="cExplain" class="explain" hidden></p>
+    </div>
+    <p id="cHint" class="stage-hint"></p>
+  </section>
+</main>
+<script src="socket.io/socket.io.js"></script>
+<script src="charts.js"></script>
+<script src="local-deck.js"></script>
+<script src="stage.js"></script>
+</body>
+</html>
