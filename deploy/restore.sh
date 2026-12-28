@@ -94,8 +94,10 @@ sync
 trap '' HUP INT TERM
 for f in tigerquiz.db tigerquiz.db-wal uploads; do
   [ -e "$DATA_DIR/$f" ] || continue
-  KEPT="$DATA_DIR/before-restore-$(date +%Y-%m-%d-%H%M%S)"
-  mkdir "$KEPT"
+  ASIDE="$DATA_DIR/before-restore-$(date +%Y-%m-%d-%H%M%S)"
+  while [ -e "$ASIDE" ]; do sleep 1; ASIDE="$DATA_DIR/before-restore-$(date +%Y-%m-%d-%H%M%S)"; done
+  mkdir "$ASIDE"
+  KEPT="$ASIDE"
   break
 done
 # The -wal can hold reports that are not in the .db yet, so they are kept as a

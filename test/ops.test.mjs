@@ -231,6 +231,15 @@ async function testDrill() {
   check("the file is found at the new path", elsewhere === "", elsewhere);
   await server.stop();
 
+  // the files go with the report, as the page says they do
+  server = await start(fresh);
+  const filesOf = path.join(fresh, "uploads", id);
+  const before = existsSync(filesOf);
+  await fetch(`${server.url}/api/reports/${id}`, { method: "DELETE" });
+  check("deleting a report deletes its files", before && !existsSync(filesOf));
+  await server.stop();
+  script("restore.sh", saved, fresh);
+
   // a wrecked database cannot say whether it is in use, so somebody has to
   writeFileSync(dbFile(fresh), "wrecked");
   const unsure = script("restore.sh", saved, fresh);

@@ -27,7 +27,8 @@ test("every check a story names exists", async () => {
     const line = s.body.match(/\*Checked by\* (.*?)(?: \*Not checked|\n|$)/)?.[1] ?? "";
     for (const part of line.split("; ").filter(Boolean)) {
       const suite = part.slice(0, part.indexOf(":"));
-      const source = await readFile(new URL(`${suite}.test.mjs`, import.meta.url), "utf8");
+      const files = suite === "specs" ? ["../specs/Game.tla", "../specs/Lecture.tla"] : [`${suite}.test.mjs`];
+      const source = (await Promise.all(files.map((f) => readFile(new URL(f, import.meta.url), "utf8")))).join("\n");
       const names = [...part.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
       assert.ok(names.length, `${s.id}: ${part}`);
       for (const name of names) assert.ok(source.includes(name), `${s.id} names a check ${suite} does not have: ${name}`);
